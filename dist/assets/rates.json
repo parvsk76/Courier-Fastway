@@ -1,0 +1,133 @@
+{
+ "currency": "INR",
+ "gst_percent": 18,
+ "fuel_percent": 15,
+ "pickup_fee": 20,
+ "insurance_percent": 0.6,
+ "insurance_min": 25,
+ "ewb_threshold": 50000,
+ "max_declared_value": 200000,
+ "services": {
+  "domestic-express": {
+   "label": "Domestic Express",
+   "icon": "plane",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 30,
+   "eta": "1-4 working days (route dependent)",
+   "zones": {
+    "city": [
+     70,
+     35
+    ],
+    "state": [
+     90,
+     50
+    ],
+    "metro": [
+     110,
+     65
+    ],
+    "national": [
+     140,
+     85
+    ],
+    "special": [
+     200,
+     130
+    ]
+   }
+  },
+  "surface-cargo": {
+   "label": "Surface & Ground",
+   "icon": "truck",
+   "divisor": 4000,
+   "min_weight": 2,
+   "max_weight": 70,
+   "eta": "3-8 working days (route dependent)",
+   "zones": {
+    "city": [
+     55,
+     25
+    ],
+    "state": [
+     65,
+     30
+    ],
+    "metro": [
+     75,
+     38
+    ],
+    "national": [
+     90,
+     45
+    ],
+    "special": [
+     150,
+     80
+    ]
+   }
+  },
+  "time-definite": {
+   "label": "Time-Definite",
+   "icon": "clock",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 30,
+   "eta": "Defined delivery time on select routes",
+   "zones": {
+    "city": [
+     95,
+     50
+    ],
+    "state": [
+     120,
+     70
+    ],
+    "metro": [
+     150,
+     90
+    ],
+    "national": [
+     190,
+     115
+    ],
+    "special": [
+     260,
+     170
+    ]
+   }
+  },
+  "document-courier": {
+   "label": "Document Courier",
+   "icon": "document",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 2,
+   "eta": "1-4 working days (route dependent)",
+   "zones": {
+    "city": [
+     45,
+     25
+    ],
+    "state": [
+     60,
+     35
+    ],
+    "metro": [
+     75,
+     45
+    ],
+    "national": [
+     95,
+     60
+    ],
+    "special": [
+     150,
+     100
+    ]
+   }
+  }
+ },
+ "supplier_state": "Rajasthan"
+}

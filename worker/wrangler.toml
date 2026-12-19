@@ -1,0 +1,21 @@
+name = "ssc-api"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Create the KV namespace once:  npx wrangler kv namespace create BOOKINGS   -> paste the id below
+[[kv_namespaces]]
+binding = "BOOKINGS"
+id = "PASTE_KV_NAMESPACE_ID"
+
+[vars]
+# Comma-separated list of website origins allowed to call this API
+ALLOWED_ORIGIN = "https://YOUR-GITHUB-USERNAME.github.io"
+BLUEDART_AUTOBOOK = "false"
+
+# Secrets (set with: npx wrangler secret put NAME)
+#   RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
+#   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID        (free notifications)
+#   RESEND_API_KEY, NOTIFY_EMAIL, MAIL_FROM     (optional email notifications)
+#   TURNSTILE_SECRET                            (optional free anti-spam)
+#   BLUEDART_CLIENT_ID, BLUEDART_CLIENT_SECRET, BLUEDART_LOGIN_ID, BLUEDART_LICENSE_KEY,
+#   BLUEDART_CUSTOMER_CODE, BLUEDART_ORIGIN_AREA (only when Blue Dart API access is approved)
