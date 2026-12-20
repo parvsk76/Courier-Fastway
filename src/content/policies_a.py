@@ -7,10 +7,10 @@ POLICIES_A = [
         "body": """<p>These Terms &amp; Conditions govern your use of this website and the courier booking services offered by {{BIZ}} ("we", "us"). By creating a booking or using the site, you agree to these terms. Please read them together with our <a href="/policies/privacy-policy/">Privacy Policy</a>, <a href="/policies/disclaimer/">Disclaimer</a> and <a href="/policies/tax-charges-and-gst-disclaimer/">Tax &amp; Charges Disclaimer</a>.</p>
 
 <h2>1. Who we are</h2>
-<p>{{BIZ}} is an independent third-party, authorised booking partner of Blue Dart. We are not Blue Dart Express Ltd. Blue Dart is a trademark of its owner and is used only to describe the carrier service we book. Shipments may also be carried by other carriers, and we will tell you the carrier where it is shown at booking or on your documents.</p>
+<p>{{BIZ}} is the online courier booking brand of {{LEGAL}} (GSTIN {{GSTIN}}), which is the business that contracts with you, issues your tax invoice and is referred to as "we" in these terms. We book shipments by air, by road and by ship (sea freight) and act as an independent third-party booking partner of Blue Dart. We are not Blue Dart Express Ltd. Sea freight is arranged through partner freight forwarders and shipping lines and is not a Blue Dart service. Blue Dart is a trademark of its owner and is used only to describe the carrier service we book. Shipments may also be carried by other carriers, and we will tell you the carrier where it is shown at booking or on your documents.</p>
 
 <h2>2. Eligibility</h2>
-<p>You must be at least 18 years old and capable of entering a binding contract under Indian law. If you book on behalf of a business, you confirm that you are authorised to do so.</p>
+<p>You must be at least 18 years old and capable of entering a binding contract under Indian law. If you book on behalf of a business, you confirm that you are authorised to do so. If you sign in with Google, you are responsible for activity under your account and must keep your Google account secure. Signing in is optional and you may book as a guest.</p>
 
 <h2>3. Booking</h2>
 <ul>
@@ -65,10 +65,11 @@ POLICIES_A = [
         "title": "Privacy Policy",
         "description": "How {{BIZ}} collects, uses, shares and protects personal data, and the rights you have under Indian law, including the DPDP Act 2023 and the IT Act 2000.",
         "updated": "{{UPDATED}}",
-        "body": """<p>{{BIZ}} respects your privacy. This policy explains what personal data we collect when you use this website or book a courier shipment, why we use it, and the choices you have. It is written in line with the Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000, in general terms.</p>
+        "body": """<p>{{BIZ}} respects your privacy. This policy explains what personal data we collect when you use this website or book a courier shipment, why we use it, and the choices you have. It is written in line with the Digital Personal Data Protection Act, 2023 and the Information Technology Act, 2000, in general terms. For the purposes of this policy, {{LEGAL}} (GSTIN {{GSTIN}}, {{ADDRESS}}) is the data fiduciary that decides why and how your data is used.</p>
 
 <h2>1. Data we collect</h2>
 <ul>
+<li><strong>Google sign-in (optional):</strong> if you choose "Sign in with Google", Google gives us your name, email address, profile picture and a Google account identifier. We never see your Google password.</li>
 <li><strong>Contact details:</strong> name, phone number and email address.</li>
 <li><strong>Address details:</strong> sender and receiver names, addresses and PIN codes.</li>
 <li><strong>Shipment details:</strong> weight, dimensions, contents description, declared value, and GSTIN if you provide one.</li>
@@ -79,6 +80,7 @@ POLICIES_A = [
 
 <h2>2. Why we use your data</h2>
 <ul>
+<li>to let you sign in with Google, show your booking history and autofill the booking form;</li>
 <li>to create, process and track your booking and arrange pickup and delivery;</li>
 <li>to collect payment, issue invoices and keep accounting records;</li>
 <li>to send booking and tracking notifications and respond to queries and complaints;</li>
@@ -93,9 +95,10 @@ POLICIES_A = [
 <li>with Blue Dart or other carriers, so that your shipment can be picked up, carried and delivered;</li>
 <li>with our payment gateway, to process payment and refunds;</li>
 <li>with SMS, WhatsApp or email providers that send notifications for us;</li>
+<li>with technology providers that host and secure this website and its booking system, such as Cloudflare, and with Google if you choose to sign in with Google;</li>
 <li>with authorities or courts where required by law.</li>
 </ul>
-<p>We do not sell your personal data.</p>
+<p>Some of these providers may process data on servers outside India. We choose providers with reasonable security practices, and we share only what each provider needs. We do not sell your personal data.</p>
 
 <h2>4. Retention</h2>
 <p>We keep data only as long as needed for the purposes above, including handling claims and complaints, and for the period that tax, accounting or other laws require us to retain records. After that, we delete or anonymise it.</p>
@@ -110,8 +113,10 @@ POLICIES_A = [
 <li>ask us to correct inaccurate or incomplete data;</li>
 <li>ask us to erase data we no longer need, except where we must keep it by law;</li>
 <li>withdraw your consent at any time, which will not affect processing already done, and may mean we cannot continue a booking;</li>
+<li>nominate another person to exercise these rights on your behalf if you die or become unable to do so;</li>
 <li>raise a grievance about how your data is handled.</li>
 </ul>
+<p>We aim to reply to such requests within 30 days. If you are not satisfied with our reply to your grievance, you may approach the Data Protection Board of India once it is functioning, in the manner the law provides.</p>
 <p>To exercise a right, write to <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>. We may need to verify your identity first. If you remain unsatisfied, see our <a href="/policies/grievance-redressal/">Grievance Redressal</a> page.</p>
 
 <h2>7. Children</h2>
@@ -137,6 +142,7 @@ POLICIES_A = [
 <p>Cookies are small text files stored on your device by your browser. Local storage works in a similar way and lets a site remember information in your browser. Both help a website work properly and remember your choices.</p>
 
 <h2>2. What we use</h2>
+<p>If you sign in with Google we set one essential session cookie (named ssc_sess) that keeps you signed in for up to 30 days. It is HttpOnly, secure and used only to recognise your account; it is removed when you sign out.</p>
 <table>
 <thead>
 <tr><th>Type</th><th>Purpose</th><th>Can you turn it off?</th></tr>
@@ -150,7 +156,7 @@ POLICIES_A = [
 <p>We do not use cookies to sell your data, and we do not use advertising cookies.</p>
 
 <h2>3. Third-party items</h2>
-<p>Some features load content from other providers, which may set their own cookies or receive technical data such as your IP address:</p>
+<p>Google Identity Services (accounts.google.com) loads only when you open the sign-in window, and Google Fonts load the site typeface. Some features load content from other providers, which may set their own cookies or receive technical data such as your IP address:</p>
 <ul>
 <li><strong>Payment gateway:</strong> loaded during checkout to process payments securely and to detect fraud.</li>
 <li><strong>Fonts:</strong> web fonts may be loaded from a font provider.</li>
@@ -190,7 +196,7 @@ POLICIES_A = [
 <p>We are an independent booking partner. Carriage is performed by Blue Dart or other carriers under their own conditions of carriage, service areas and systems. We do not control their operations, and their tracking information is provided as they report it.</p>
 
 <h2>5. Trademark notice</h2>
-<p>Blue Dart is a trademark of Blue Dart Express Ltd. {{BIZ}} is not Blue Dart and does not use its logo. The name is used only to describe the carrier whose services we book. All other names and marks belong to their respective owners, and no affiliation or endorsement is implied beyond our authorised booking arrangement.</p>
+<p>Blue Dart is a trademark of Blue Dart Express Ltd. {{BIZ}} is not Blue Dart and does not use its logo. The name is used only to describe the carrier whose services we book. All other names and marks belong to their respective owners, and no affiliation or endorsement is implied beyond our independent third-party booking arrangement.</p>
 
 <h2>6. External links</h2>
 <p>This site may link to websites run by others, such as carriers, government portals and payment providers. We do not control or endorse their content and are not responsible for it or for their privacy practices.</p>
@@ -223,7 +229,7 @@ POLICIES_A = [
 <h2>2. How to complain</h2>
 <p>Write to our Grievance Officer with your booking reference, the name and phone number used at booking, and a clear description of the issue. Attach invoices, photos or other proof if you have them.</p>
 <ul>
-<li><strong>Grievance Officer:</strong> Grievance Officer, {{BIZ}}</li>
+<li><strong>Grievance Officer:</strong> {{GRIEVANCE}}</li>
 <li><strong>Email:</strong> <a href="mailto:{{EMAIL}}">{{EMAIL}}</a></li>
 <li><strong>Phone:</strong> {{PHONE}}</li>
 <li><strong>Address:</strong> {{ADDRESS}}</li>

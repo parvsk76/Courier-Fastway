@@ -1,26 +1,26 @@
 {
- "name": "Shri Shyam Courier",
- "short_name": "Shri Shyam",
+ "name": "Fastway Courier",
+ "short_name": "Fastway",
  "description": "Online courier booking with doorstep pickup.",
- "start_url": "/shri-shyam-courier/",
- "scope": "/shri-shyam-courier/",
+ "start_url": "/",
+ "scope": "/",
  "display": "standalone",
  "background_color": "#fffdf9",
  "theme_color": "#6c4dff",
  "lang": "en-IN",
  "icons": [
   {
-   "src": "/shri-shyam-courier/assets/icons/icon-192.png",
+   "src": "/assets/icons/icon-192.png",
    "sizes": "192x192",
    "type": "image/png"
   },
   {
-   "src": "/shri-shyam-courier/assets/icons/icon-512.png",
+   "src": "/assets/icons/icon-512.png",
    "sizes": "512x512",
    "type": "image/png"
   },
   {
-   "src": "/shri-shyam-courier/assets/icons/maskable-512.png",
+   "src": "/assets/icons/maskable-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"

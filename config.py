@@ -6,9 +6,10 @@ Everything on the site (header, footer, schema, policies, prices) updates at onc
 
 # ---------------------------------------------------------------- business
 BIZ = {
-    "name": "Shri Shyam Courier",
-    "short": "Shri Shyam",
-    "tagline": "Book. Pay. We pick up.",
+    "name": "Fastway Courier",               # website / brand name (matches fastway.live)
+    "short": "Fastway",
+    "legal": "Shri Shyam Courier",           # the registered trade name that operates this site (shown in footer, Terms, invoices)
+    "tagline": "Send anywhere - by air, road & sea",
     "tagline_hi": "भरोसे के साथ, हर पार्सल",
     "phone": "+91 90000 00000",              # TODO: your real number
     "phone_raw": "919000000000",             # digits only, with country code (used for WhatsApp/tel links)
@@ -19,19 +20,24 @@ BIZ = {
     "pin": "000000",
     "gstin": "00XXXXX0000X0XX",              # TODO: your 15-digit GSTIN (first 2 digits = state code)
     "hours": "Mon-Sat, 9:00 AM - 7:00 PM",
+    "hours_schema": "Mo-Sa 09:00-19:00",     # same hours in schema.org format (used for Google structured data)
+    "grievance_officer": "Grievance Officer, Shri Shyam Courier",   # TODO: put the real officer's name (required by the Consumer Protection (E-Commerce) Rules, 2020)
     "founded": "",                           # optional, e.g. "2018"
 }
 
-# ---------------------------------------------------------------- hosting
-# While you use GitHub Pages project URL  ->  SITE_URL = "https://USERNAME.github.io", BASE_PATH = "/REPO-NAME"
-# After you buy a domain on Cloudflare    ->  SITE_URL = "https://www.yourdomain.in",  BASE_PATH = ""
-SITE_URL = "https://YOUR-GITHUB-USERNAME.github.io"
-BASE_PATH = "/shri-shyam-courier"
+# ---------------------------------------------------------------- hosting (Cloudflare Pages, domain on Cloudflare)
+# Site lives on the sub-domain below -> https://courier.fastway.live
+DOMAIN = "fastway.live"
+SUBDOMAIN = "courier"                         # -> https://courier.fastway.live
+SITE_URL = f"https://{SUBDOMAIN}.{DOMAIN}"
+BASE_PATH = ""                                # keep empty on a (sub)domain root
 
-# ---------------------------------------------------------------- backend (Cloudflare Worker)
-# After you deploy worker/ (see SETUP.md) paste its URL here, e.g. "https://ssc-api.yourname.workers.dev"
-# Leave empty to run in 'WhatsApp request' mode (no online payment).
-API_BASE = ""
+# ---------------------------------------------------------------- backend (Cloudflare Pages Functions in /functions)
+# Set True AFTER you add the secrets listed in SETUP.md. While False the site runs in 'WhatsApp request' mode
+# and the Google sign-in button is hidden.
+BACKEND_ENABLED = False
+API_BASE = ""                                 # leave empty: the API is on the same domain (/api/...)
+GOOGLE_CLIENT_ID = ""       # Google OAuth Web client ID (public) for "Sign in with Google" - see SETUP.md
 RAZORPAY_KEY_ID = ""        # PUBLIC key id only (rzp_test_... / rzp_live_...). Never put the secret here.
 TURNSTILE_SITE_KEY = ""     # optional Cloudflare Turnstile (free anti-spam) site key
 
@@ -113,3 +119,6 @@ CONTENT_TYPES = [
 
 # Pickup slots shown in booking form
 PICKUP_SLOTS = ["10:00 AM - 1:00 PM", "1:00 PM - 4:00 PM", "4:00 PM - 7:00 PM"]
+
+# Date shown as "Last updated" on all legal pages. Change it ONLY when you actually change a policy.
+LEGAL_UPDATED = "20 December 2026"

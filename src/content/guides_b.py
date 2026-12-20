@@ -70,7 +70,7 @@ GUIDES_B = [
 </ol>
 <p>Please do not hand a parcel to someone who arrives without a confirmed booking; always match the booking details first.</p>
 
-<p>Ready to send something? <a href="/book/">Book your pickup online</a> in a few minutes, and keep your AWB number handy to follow progress on the <a href="/track/">tracking page</a>. {{BIZ}} is an independent authorised booking partner and is happy to help if you are unsure about any step.</p>""",
+<p>Ready to send something? <a href="/book/">Book your pickup online</a> in a few minutes, and keep your AWB number handy to follow progress on the <a href="/track/">tracking page</a>. {{BIZ}} is an independent third-party booking partner and is happy to help if you are unsure about any step.</p>""",
     },
     {
         "slug": "international-courier-from-india-documents-and-customs",
@@ -228,7 +228,7 @@ GUIDES_B = [
 <li><strong>Follow up in writing.</strong> If you do not hear back within a reasonable time, send a reminder quoting the same reference.</li>
 <li><strong>Escalate.</strong> If you are not satisfied, use the process described on our <a href="/policies/grievance-redressal/">grievance redressal page</a>, which explains how to take the matter to a higher level.</li>
 </ol>
-<p>Please remember that {{BIZ}} is an independent authorised booking partner, and the shipment is carried under the carrier&rsquo;s own network and conditions. We help you raise and follow the matter with the carrier, but the final claim decision depends on the carrier&rsquo;s investigation and applicable terms.</p>
+<p>Please remember that {{BIZ}} is an independent third-party booking partner, and the shipment is carried under the carrier&rsquo;s own network and conditions. We help you raise and follow the matter with the carrier, but the final claim decision depends on the carrier&rsquo;s investigation and applicable terms.</p>
 
 <h2>What is generally covered and what is not</h2>
 <p>Terms differ, but the following pattern is common across carriers.</p>

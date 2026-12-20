@@ -1,7 +1,7 @@
 FAQS = [
     {
         "q": "What is {{BIZ}} and how is it related to Blue Dart?",
-        "a": "{{BIZ}} is an independent third-party courier booking business and authorised booking partner of Blue Dart. We are not Blue Dart. Blue Dart is a trademark of Blue Dart Express Ltd, and the carrier delivers your shipment while we handle booking, pickup coordination and customer support.",
+        "a": "{{BIZ}} is the online booking brand of {{LEGAL}}, an independent third-party partner of Blue Dart. We book shipments by air, road and ship. We are not Blue Dart; Blue Dart is a trademark of Blue Dart Express Ltd, and the carrier delivers your shipment while we handle booking, pickup coordination and support.",
     },
     {
         "q": "How do I book a courier online?",

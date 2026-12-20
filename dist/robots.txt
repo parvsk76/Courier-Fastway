@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /account/
 
-Sitemap: https://YOUR-GITHUB-USERNAME.github.io/shri-shyam-courier/sitemap.xml
+Sitemap: https://courier.fastway.live/sitemap.xml

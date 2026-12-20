@@ -1,74 +1,85 @@
-# Shri Shyam Courier - सेटअप गाइड (Hindi + English terms)
+# Fastway Courier - https://courier.fastway.live - सेटअप गाइड
 
-## 1. साइट कैसे काम करती है
-- **सिर्फ ये फाइलें edit करें:** `config.py` (नाम, फोन, GSTIN, रेट, hosting) और `src/content/*.py` (टेक्स्ट)।
-- फिर `python3 build.py` चलाएँ → पूरी साइट `dist/` में बन जाती है (40 पेज, sitemap, robots, icons, schema) और **audit अपने-आप चलता है**।
-- `dist/` को हाथ से edit न करें।
-- Audit जाँचता है: गाइड 800-1200 शब्द, thin content (<300 शब्द), FAQ 10-12, title/description, एक H1, canonical, broken links, JSON-LD, icons, duplicate title।
+साइट का नाम: **Fastway Courier** (चलाने वाला: **Shri Shyam Courier**) | पता: **https://courier.fastway.live**
+Domain `fastway.live` Cloudflare पर है, सब-डोमेन `courier`। (बदलना हो तो `config.py` में `DOMAIN` / `SUBDOMAIN`)
 
-## 2. सबसे पहले config.py में ये बदलें (ज़रूरी)
-`phone, phone_raw, email, address, city, state, pin, gstin` और `RATES` (अभी **SAMPLE रेट** हैं - अपना असली Blue Dart partner rate card डालें)।
-`state` वही रखें जिस राज्य में आपका GST रजिस्ट्रेशन है - इसी से तय होता है कि CGST+SGST लगेगा या IGST।
+## 0. दो ज़िप, दोनों का काम
+| ज़िप | किसके लिए |
+|---|---|
+| `fastway-courier-upload.zip` | **सबसे आसान test**: Cloudflare Pages → Direct Upload। इसे **extract करके अंदर की फाइलें** upload करें (`index.html` सबसे ऊपर दिखना चाहिए)। इसमें साइट + backend (`_worker.js`) दोनों हैं। |
+| `fastway-courier-project.zip` | पूरा प्रोजेक्ट (GitHub पर डालने के लिए): `config.py`, `build.py`, `src/`, `server/`, `dist/` |
 
-## 3. GitHub Pages (अभी, बिना domain)
-1. GitHub पर नया repo बनाएँ, जैसे `shri-shyam-courier`, और यह पूरा फोल्डर push करें।
-2. `config.py`: `SITE_URL = "https://आपका-username.github.io"`, `BASE_PATH = "/shri-shyam-courier"`।
-3. Repo → Settings → Pages → Source: **GitHub Actions**। `.github/workflows/deploy.yml` हर push पर build + audit + deploy कर देगा।
-4. साइट: `https://आपका-username.github.io/shri-shyam-courier/`
+## 1. Cloudflare Pages पर चालू करना
+### A) Direct Upload (सीधा test)
+Workers & Pages → Create → Pages → **Upload assets** → project नाम `fastway-courier` → **extract किया हुआ फोल्डर** (जिसमें `index.html`, `assets/`, `_worker.js` हों) drag करें → Deploy।
+खुलेगा `https://fastway-courier.pages.dev`। फिर Custom domains → `courier.fastway.live`।
 
-## 4. Cloudflare + domain (बाद में)
-1. Domain खरीदें → Cloudflare Pages → Connect to Git → वही repo।
-   Build command: `python3 build.py --no-audit`, Output directory: `dist`।
-2. `config.py`: `SITE_URL = "https://www.आपकाdomain.in"`, `BASE_PATH = ""` → push।
-3. Worker के `ALLOWED_ORIGIN` में नया domain डालें।
+### B) GitHub से (हमेशा के लिए)
+1. `fastway-courier-project.zip` extract करके GitHub repo में push करें (`dist/` समेत)।
+2. Workers & Pages → Create → Pages → Connect to Git → repo।
+   **Framework: None | Build command: खाली | Build output directory: `dist` | Root directory: खाली**
+3. `config.py` बदलने पर: `python3 build.py` चलाएँ → push (build automatically `dist/` नया बना देता है)।
 
-## 5. Google Search Console
-- Search Console में property जोड़ें → "HTML tag" वाला verification code `config.GSC_VERIFICATION` में डालें → build → push।
-- Sitemap जमा करें: `.../sitemap.xml`।
-- Favicon (48px का गुणज), logo, PWA icons और social card पहले से बने हैं: `src/assets/icons/`। लोगो बदलने पर `icons.py` edit करके `python3 make_icons.py` चलाएँ।
+### Custom domain
+Pages project → **Custom domains → Set up a domain → `courier.fastway.live`**। चूँकि `fastway.live` Cloudflare पर है, CNAME और SSL अपने-आप बन जाते हैं।
+जाँच: `https://courier.fastway.live/` और `https://courier.fastway.live/api/me` (JSON `{"ok":true,"user":null}` आना चाहिए)।
 
-## 6. Online payment + notification (Cloudflare Worker)
-Website static है, इसलिए पेमेंट/notification के लिए `worker/` है (Cloudflare free tier काफी है)।
-```
-cd worker
-npm i -g wrangler && wrangler login
-wrangler kv namespace create BOOKINGS        # id को wrangler.toml में paste करें
-wrangler secret put RAZORPAY_KEY_ID
-wrangler secret put RAZORPAY_KEY_SECRET
-wrangler secret put RAZORPAY_WEBHOOK_SECRET
-wrangler secret put TELEGRAM_BOT_TOKEN       # @BotFather से (फ्री)
-wrangler secret put TELEGRAM_CHAT_ID
-wrangler deploy
-```
-फिर Worker URL को `config.API_BASE` में और Razorpay **public** key id को `RAZORPAY_KEY_ID` में डालें, build + push।
-Razorpay Dashboard → Webhooks → `https://<worker>/api/razorpay-webhook` (event: `payment.captured`)।
-Worker server-side पर price दोबारा निकालता है, इसलिए ग्राहक browser में रेट बदलकर कम पेमेंट नहीं कर सकता।
-जब तक `API_BASE` खाली है, Book पेज **"WhatsApp request" mode** में चलता है (ऑनलाइन पेमेंट बंद)।
+## 2. अगर साइट अब भी ठीक से नहीं खुल रही - checklist
+1. **`*.pages.dev` पर खुलती है पर domain पर नहीं** → DNS: Cloudflare DNS में `courier` का CNAME → `<project>.pages.dev`, **Proxied (नारंगी बादल)**। Zone `fastway.live` का status *Active* होना चाहिए।
+2. **सफेद/खाली पेज या 404** → गलत फोल्डर upload हुआ। `index.html` upload के सबसे ऊपर होना चाहिए (zip का बाहरी फोल्डर नहीं)। Git में Output directory `dist` हो।
+3. **Style/JS नहीं लग रहे** → Cloudflare Dashboard → Speed → Optimization में **Rocket Loader बंद** करें और **Auto Minify** बंद करें। फिर Caching → **Purge Everything** और browser में Ctrl+Shift+R।
+4. **Redirect loop / "too many redirects"** → SSL/TLS → Overview → **Full** (Flexible नहीं)।
+5. **पुरानी साइट दिख रही** → Pages → Deployments में latest deployment "Production" हो; Purge cache।
+6. **`/api/...` 404** → deployment में `_worker.js` होना चाहिए (Direct Upload में यह फाइल ज़िप में है; Git में `dist/_worker.js` push हुआ हो)।
+7. साइट अब Google Fonts का इंतज़ार नहीं करती (non-blocking) और अगर JS न चले तब भी सारा कंटेंट 2.5 सेकंड में दिख जाता है।
+8. फिर भी दिक्कत हो तो Chrome में F12 → Console/Network का screenshot भेजें।
 
-## 7. FREE बनाम PAID - क्या क्या लगेगा
-| चीज़ | Free / Paid | नोट |
-|---|---|---|
-| GitHub Pages / Cloudflare Pages hosting | Free | |
-| Cloudflare Worker + KV | Free tier | रोज़ ~1 लाख requests |
-| Telegram notification | Free | Email के लिए Resend free tier |
-| Cloudflare Turnstile (spam रोकना) | Free | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET` |
-| PIN code → शहर/राज्य (`api.postalpincode.in`) | Free | public API; बंद हो तो built-in PIN table चलता है |
-| GST e-way bill (सरकारी portal ewaybillgst.gov.in) | **Free** | manual या bulk JSON upload, consignor खुद बनाता है |
-| E-way bill **API से अपने-आप** बनाना | **Paid** | GSP (GST Suvidha Provider) के साथ registration चाहिए, per-bill/subscription |
-| Razorpay | Free setup, ~2% + GST प्रति transaction | KYC + business bank account चाहिए |
-| Blue Dart API (waybill, pickup, tracking) | आपके **Blue Dart account** के credentials चाहिए | Blue Dart से API access माँगें: ClientID, Secret, LoginID, Licence Key, Customer Code |
-| Domain (.in) | Paid, लगभग ₹500-800/साल | बाद में |
+## 3. config.py में ये भरें (ज़रूरी)
+`phone, phone_raw, email, address, city, state, pin, gstin, grievance_officer` और `RATES` (अभी **SAMPLE**)।
+`state` = वह राज्य जहाँ GST रजिस्ट्रेशन है। फिर `python3 build.py` → **PASSED**।
+असली फोन/पता भरने तक Google को LocalBusiness की संपर्क-जानकारी **नहीं** भेजी जाती (गलत/नकली डेटा schema में न जाए)।
 
-### E-way bill - साफ़ बात
-- GST e-way bill **सिर्फ सरकारी portal / GSP API** से बनता है; कोई static website इसे अपने-आप नहीं बना सकती। इसलिए साइट पर: (1) ग्राहक को बताती है कि ₹50,000 से ऊपर चाहिए, (2) free portal का रास्ता देती है, (3) बुकिंग में 12-अंकों का नंबर लेती है, नहीं है तो "pickup hold" पर रखती है।
-- Blue Dart का **AWB/waybill नंबर** अलग चीज़ है। वह Blue Dart API (या आपके Blue Dart panel) से बनता है। Worker में `BLUEDART_AUTOBOOK=true` का code है, पर **default बंद** है: endpoints/payload अपनी Blue Dart API documentation से मिलाकर ही चालू करें। तब तक हर paid booking की पूरी detail Telegram पर आती है और आप waybill manually बनाते हैं।
+## 4. Google Search Console और SEO नीति
+- Search Console → **Add property → Domain → `fastway.live`** → Cloudflare DNS में TXT record जोड़ें (इससे `courier.fastway.live` भी कवर)।
+- Sitemaps: `https://courier.fastway.live/sitemap.xml` जमा करें। (`lastmod` सिर्फ तब बदलता है जब पेज असल में बदले - `lastmod.json` इसे संभालता है; इसे repo में रखें।)
+- पहले से अनुपालन: साफ़ Title/Description, एक H1, canonical + hreflang en-IN, Open Graph/Twitter, JSON-LD (LocalBusiness, FAQPage, Article, Breadcrumb, Service) जो पेज के दिखने वाले कंटेंट से मेल खाते हैं, `noindex` केवल `/account/` और 404 पर, `robots.txt` में `/api/` और `/account/` blocked, मूल (original) उपयोगी कंटेंट, About/Contact/Policies/Grievance पेज, mobile-friendly, तेज़ लोडिंग (कोई भारी इमेज/ब्लॉकिंग स्क्रिप्ट नहीं), clean URL (`.html` नहीं), favicon (SVG + 48px ICO + 192/512 PNG + apple-touch)।
+- नकली reviews/ratings/आँकड़े साइट पर नहीं हैं (Google की spam policy के अनुसार)।
 
-## 8. और carriers जोड़ना
-`config.CARRIERS` में India Post/अन्य "Coming soon" दिख रहे हैं। जब किसी carrier का partner API access मिल जाए, तब `worker/` में उसका adapter जोड़ें और status `active` करें। हर carrier का API अलग और अक्सर account-based होता है, इसलिए बिना approval के उन्हें "Live" दिखाना ठीक नहीं।
+## 5. Google से Sign-In (फ्री)
+1. console.cloud.google.com → project → **OAuth consent screen**: App name `Fastway Courier`, **Authorized domain `fastway.live`**, Privacy policy `https://courier.fastway.live/policies/privacy-policy/`, Terms `https://courier.fastway.live/policies/terms-and-conditions/`; scopes सिर्फ `openid email profile` → Publish।
+2. **Credentials → OAuth client ID → Web application**, *Authorized JavaScript origins*: `https://courier.fastway.live` (Client secret नहीं चाहिए)।
+3. Client ID को `config.py` → `GOOGLE_CLIENT_ID` में डालें और Pages में वही `GOOGLE_CLIENT_ID` variable भी।
 
-## 9. लाइव करने से पहले checklist
-- [ ] `python3 build.py` में **PASSED** और कोई placeholder WARN नहीं
-- [ ] असली फोन/ईमेल/पता/GSTIN और असली RATES
-- [ ] Policies एक बार वकील/CA से जँचवाएँ (ये सामान्य drafts हैं, कानूनी सलाह नहीं)
-- [ ] Razorpay test mode में एक पूरी booking आज़माएँ, फिर live key
-- [ ] Blue Dart से authorised partner होने की अनुमति/लोगो-उपयोग की शर्तें जाँचें (साइट अपना लोगो इस्तेमाल करती है, Blue Dart का नहीं)
+## 6. Backend चालू करना (पेमेंट + Google sign-in + notification)
+Pages project → **Settings → Variables and Secrets** (Production):
+| Name | कहाँ से |
+|---|---|
+| `SESSION_SECRET` | कोई 40+ अक्षर का random secret |
+| `GOOGLE_CLIENT_ID` | सेक्शन 5 |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay → API keys (पहले test keys) |
+| `RAZORPAY_WEBHOOK_SECRET` | Razorpay → Webhooks → `https://courier.fastway.live/api/razorpay-webhook`, event `payment.captured` |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | @BotFather (फ्री notification) |
+| `RESEND_API_KEY`, `NOTIFY_EMAIL`, `MAIL_FROM` | वैकल्पिक email |
+| `TURNSTILE_SECRET` | वैकल्पिक spam-रोक |
+और **Settings → Bindings → KV namespace** → Variable name `BOOKINGS` (Workers KV में नया namespace बनाएँ)।
+फिर `config.py`: `BACKEND_ENABLED = True`, `RAZORPAY_KEY_ID = "rzp_test_..."` (public key) → `python3 build.py` → नया deploy। एक test बुकिंग से Telegram notification जाँचें, फिर live keys।
+(Backend का कोड मैंने नकली Razorpay/KV के साथ चलाकर जाँचा: order बनना, सही/गलत signature, गलत Origin रोकना, गलत PIN रोकना सब सही चला। असली Razorpay/Google से टेस्ट आपको करना होगा।)
+
+## 7. FREE बनाम PAID
+| चीज़ | Free / Paid |
+|---|---|
+| Cloudflare Pages + Functions + KV, GitHub | Free tier |
+| Google Sign-In, Search Console, Telegram, Turnstile | Free |
+| PIN → शहर (`api.postalpincode.in`) | Free (बंद हो तो built-in table) |
+| GST e-way bill सरकारी पोर्टल (ewaybillgst.gov.in) | **Free**, consignor खुद बनाता है |
+| E-way bill **API से अपने-आप** | **Paid** (GSP चाहिए) |
+| Razorpay | setup free, ~2% + GST प्रति transaction |
+| Blue Dart API (AWB/pickup/tracking) | आपके Blue Dart account के credentials; code बंद (`BLUEDART_AUTOBOOK`), पहले उनके docs से मिलाएँ |
+| Sea freight / और carriers | quote-based, partner approval के बाद |
+
+## 8. लाइव से पहले checklist
+- [ ] `python3 build.py` → PASSED, placeholder WARN खत्म
+- [ ] असली फोन/ईमेल/पता/GSTIN/grievance officer का नाम/RATES
+- [ ] पॉलिसियाँ (GST, liability, sea freight, privacy) CA/वकील से जँचवाएँ; बदलने पर `LEGAL_UPDATED` की तारीख बदलें
+- [ ] "Fastway" नाम पर ट्रेडमार्क खोज करवा लें (दुनिया में इसी नाम से कई कोरियर कंपनियाँ हैं) - ज़रूरत हो तो `config.py` में `BIZ["name"]` बदलकर rebuild करें
+- [ ] Razorpay test बुकिंग + Google sign-in test

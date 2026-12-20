@@ -16,8 +16,9 @@ from content.faqs import FAQS            # noqa: E402
 
 DIST = ROOT / "dist"
 BASE = C.BASE_PATH.rstrip("/")
+SITE_URL = C.SITE_URL.rstrip("/")
 errors, warns = [], []
-TOOL_PAGES = {"/book/", "/calculator/", "/track/", "/404.html"}
+TOOL_PAGES = {"/book/", "/calculator/", "/track/", "/404.html", "/account/"}
 
 
 class P(HTMLParser):
@@ -86,11 +87,13 @@ for f, rel in sorted(files.items(), key=lambda x: x[1]):
         try: json.loads(ld)
         except Exception as e: err(f"{path}: invalid JSON-LD ({e})")
     if path not in TOOL_PAGES and n < 300: err(f"{path}: THIN CONTENT - only {n} words in <main> (min 300)")
-    elif path in TOOL_PAGES and path != "/404.html" and n < 200: err(f"{path}: thin tool page ({n} words)")
+    elif path in TOOL_PAGES and path not in ("/404.html", "/account/") and n < 200: err(f"{path}: thin tool page ({n} words)")
     if p.title in seen_t: err(f"{path}: duplicate title with {seen_t[p.title]}")
     seen_t[p.title] = path
     if p.desc in seen_d: err(f"{path}: duplicate description with {seen_d[p.desc]}")
     seen_d[p.desc] = path
+    if re.search(r'href="[^"]*\.html', src) and path != "/404.html": err(f"{path}: link contains .html (use clean URLs)")
+    if p.canon and not p.canon.startswith(SITE_URL): err(f"{path}: canonical host differs from SITE_URL ({p.canon})")
     for h in p.links:
         if h.startswith(("http", "mailto:", "tel:", "#", "javascript:")): continue
         h0 = h.split("#")[0].split("?")[0]
@@ -113,11 +116,11 @@ for fq in FAQS:
 # assets
 need = ["favicon.ico", "assets/icons/favicon.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png", "assets/icons/apple-touch-icon.png",
         "assets/icons/og-default.png", "assets/icons/maskable-512.png", "assets/style.css", "assets/app.js", "assets/pricing.js", "assets/rates.json",
-        "sitemap.xml", "robots.txt", "site.webmanifest", "404.html"]
+        "sitemap.xml", "robots.txt", "site.webmanifest", "404.html", "_worker.js", "_routes.json"]
 for a in need:
     if not (DIST / a).exists(): err(f"missing file: {a}")
 sm = (DIST / "sitemap.xml").read_text() if (DIST / "sitemap.xml").exists() else ""
-if sm.count("<url>") != len([r for r in routes if r != "/404.html"]): warn("sitemap URL count differs from page count")
+if sm.count("<url>") != len([r for r in routes if r not in ("/404.html", "/account/")]): warn("sitemap URL count differs from page count")
 
 # placeholders reminder
 B = C.BIZ
@@ -126,11 +129,16 @@ if "example.com" in B["email"]: ph.append("email")
 if B["phone"].startswith("+91 90000"): ph.append("phone")
 if "Your" in B["address"]: ph.append("address")
 if B["gstin"].startswith("00"): ph.append("GSTIN")
-if "YOUR-GITHUB" in C.SITE_URL: ph.append("SITE_URL")
+if B["grievance_officer"].strip() == "Grievance Officer, Shri Shyam Courier": ph.append("grievance officer name")
 if ph: warn("placeholder business details still in config.py: " + ", ".join(ph) + "  (fill before going live)")
-if not C.API_BASE: warn("API_BASE empty -> booking runs in WhatsApp-request mode (no online payment yet)")
+if not (C.BACKEND_ENABLED or C.API_BASE): warn("BACKEND_ENABLED is False -> booking runs in WhatsApp-request mode and Google sign-in is hidden")
+if C.BACKEND_ENABLED and not C.GOOGLE_CLIENT_ID: warn("GOOGLE_CLIENT_ID empty -> Google sign-in hidden")
 warn("RATES in config.py are SAMPLE numbers - replace with your real Blue Dart partner rate card")
 
+import subprocess as _sp
+if _sp.call(["node", "--check", str(DIST / "_worker.js")]) != 0: err("_worker.js has a syntax error")
+left = [str(f.relative_to(DIST)) for f in DIST.rglob("*") if f.is_file() and f.suffix in (".html", ".js", ".json", ".xml", ".css", ".txt", ".webmanifest") and re.search(r"luumiya|YOUR-GITHUB", f.read_text(errors="ignore"), re.I)]
+if left: err("old brand/domain text found in: " + ", ".join(left))
 print(f"\nAudited {len(files)} HTML pages")
 for w_ in warns: print("  WARN  ", w_)
 for e_ in errors: print("  ERROR ", e_)

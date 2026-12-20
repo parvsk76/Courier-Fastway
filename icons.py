@@ -121,6 +121,16 @@ ICONS = {
 "pickup": '''<g class="lift"><rect class="b" x="22" y="6" width="20" height="18" rx="2"/><path d="M32 6v18" stroke="#fff" stroke-width="3"/></g>
 <rect class="a" x="4" y="30" width="38" height="20" rx="4"/><path class="b" d="M42 36h8l8 8v6H42z"/><circle cx="16" cy="52" r="6" fill="#1b1f3b"/><circle cx="48" cy="52" r="6" fill="#1b1f3b"/><circle cx="16" cy="52" r="2.5" fill="#fff"/><circle cx="48" cy="52" r="2.5" fill="#fff"/>''',
 
+"ship": '''<g class="shipb"><rect class="b" x="14" y="22" width="10" height="9" rx="1.5"/><rect class="a" x="25" y="22" width="10" height="9" rx="1.5"/><rect class="c" x="36" y="22" width="10" height="9" rx="1.5" style="stroke:var(--i1);stroke-width:2"/><rect class="a" x="19" y="13" width="10" height="9" rx="1.5"/><rect class="b" x="30" y="13" width="10" height="9" rx="1.5"/><path class="a" d="M6 34h52l-8 14H14z"/><rect x="47" y="15" width="7" height="11" rx="1.5" fill="var(--i2)"/></g><path class="wavy" d="M0 53c6-5 10-5 15 0s10 5 15 0 10-5 15 0 10 5 15 0" fill="none" stroke="var(--i1)" stroke-width="3.5" stroke-linecap="round"/>''',
+
+"snow": '''<g class="spin" style="transform-origin:32px 32px"><path d="M32 6v52M9.5 19l45 26M9.5 45l45-26" stroke="var(--i1)" stroke-width="4.5" stroke-linecap="round"/><path d="M26 10l6 6 6-6M26 54l6-6 6 6M10 28l8 2-2 8M54 36l-8-2 2-8M10 36l8-2-2-8M54 28l-8 2 2 8" fill="none" stroke="var(--i2)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g><circle class="b" cx="32" cy="32" r="5"/>''',
+
+"road": '''<path class="a" d="M22 6h20l16 52H6z"/><path class="dash" d="M32 8v48" stroke="#fff" stroke-width="4" stroke-dasharray="6 7" fill="none"/><g class="truck"><rect class="b" x="24" y="30" width="16" height="13" rx="3"/><rect class="c" x="26" y="33" width="12" height="4" rx="1"/></g><path d="M3 59h58" stroke="var(--i2)" stroke-width="3" stroke-linecap="round"/>''',
+
+"cargo": '''<g class="plane"><path class="a" d="M12 24 26 21 36 6h6l-5 15 9-1c5 0 6 4 1 5l-10 2 5 13h-6L26 29l-14 0z"/></g><g class="topbox"><rect class="b" x="12" y="42" width="22" height="16" rx="2"/><path d="M23 42v16" stroke="#fff" stroke-width="3"/></g><rect class="c" x="40" y="46" width="16" height="12" rx="2" style="stroke:var(--i1);stroke-width:2.5"/>''',
+
+"user": '''<circle class="a" cx="32" cy="22" r="12"/><path class="b" d="M8 58c2-14 12-20 24-20s22 6 24 20z"/>''',
+
 "menu": '''<path d="M10 18h44M10 32h44M10 46h44" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>''',
 "close": '''<path d="M14 14l36 36M50 14 14 50" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>''',
 "arrow": '''<path d="M12 32h38M36 18l14 14-14 14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>''',
@@ -129,6 +139,9 @@ ICONS = {
 
 # icon assigned to each content slug
 SLUG_ICONS = {
+    "dart-apex": "cargo", "air-cargo-charters": "plane", "road-freight-express-pallet": "road", "sea-freight-by-ship": "ship", "temperature-controlled-logistics": "snow",
+    "air-vs-road-vs-sea-which-courier-mode-to-choose": "route", "blue-dart-services-explained-priority-apex-surface": "plane", "sea-freight-from-india-by-ship-beginners-guide": "ship",
+    "freight-cargo-and-sea-shipping-policy": "ship",
     # services
     "domestic-express": "plane", "surface-cargo": "truck", "heavy-cargo-apex": "pallet", "time-definite": "clock",
     "document-courier": "document", "international-express": "globe", "ecommerce-cod-reverse": "cart", "corporate-bulk": "building",

@@ -6,6 +6,7 @@ build.py - one command builds the WHOLE website into ./dist
 Edit config.py (business details, rates, hosting) and src/content/*.py (text). Never edit dist/ by hand.
 """
 import datetime as dt
+import hashlib
 import html
 import json
 import re
@@ -26,20 +27,38 @@ from content.guides_a import GUIDES_A                # noqa: E402
 from content.guides_b import GUIDES_B                # noqa: E402
 from content.policies_a import POLICIES_A            # noqa: E402
 from content.policies_b import POLICIES_B            # noqa: E402
+from content.services_extra import SERVICES_EXTRA   # noqa: E402
+from content.guides_c import GUIDES_C                # noqa: E402
+from content.policies_c import POLICIES_C            # noqa: E402
 
 DIST = ROOT / "dist"
 TODAY = dt.date.today()
-UPDATED = f"{TODAY.day} {TODAY.strftime('%B %Y')}"
+UPDATED = C.LEGAL_UPDATED          # fixed date from config.py - changes only when you edit policies
+LASTMOD_FILE = ROOT / "lastmod.json"
+try:
+    LASTMOD = json.loads(LASTMOD_FILE.read_text())
+except Exception:
+    LASTMOD = {}
+
+
+def file_ver(p):
+    return hashlib.md5((ROOT / "src" / "assets" / p).read_bytes()).hexdigest()[:8]
 B = C.BIZ
 BASE = C.BASE_PATH.rstrip("/")
 SITE = C.SITE_URL.rstrip("/") + BASE
 BOOKABLE = set(C.RATES["services"].keys())
-GUIDES = sorted(GUIDES_A + GUIDES_B, key=lambda g: g["date"], reverse=True)
-POLICIES = POLICIES_A + POLICIES_B
+GUIDES = sorted(GUIDES_A + GUIDES_B + GUIDES_C, key=lambda g: g["date"], reverse=True)
+POLICIES = POLICIES_A + POLICIES_B + POLICIES_C
 POLICY_ORDER = ["terms-and-conditions", "privacy-policy", "refund-and-cancellation-policy", "shipping-and-delivery-policy",
-                "payment-policy", "tax-charges-and-gst-disclaimer", "prohibited-and-restricted-items", "item-wise-shipping-policy",
+                "payment-policy", "tax-charges-and-gst-disclaimer", "prohibited-and-restricted-items", "item-wise-shipping-policy", "freight-cargo-and-sea-shipping-policy",
                 "liability-claims-and-insurance-policy", "grievance-redressal", "cookie-policy", "disclaimer"]
 POLICIES.sort(key=lambda p: POLICY_ORDER.index(p["slug"]) if p["slug"] in POLICY_ORDER else 99)
+MODE_OF = {"domestic-express": "Air", "time-definite": "Air", "document-courier": "Air", "international-express": "Air",
+           "surface-cargo": "Road", "heavy-cargo-apex": "Road", "ecommerce-cod-reverse": "Business", "corporate-bulk": "Business"}
+for _s in SERVICES_EXTRA:
+    MODE_OF[_s["slug"]] = _s["mode"]
+SERVICES = SERVICES + SERVICES_EXTRA
+FEATURED = ["domestic-express", "surface-cargo", "dart-apex", "sea-freight-by-ship", "time-definite", "document-courier", "international-express", "ecommerce-cod-reverse"]
 TONES = ["tone-1", "tone-2", "tone-3", "tone-4", "tone-5"]
 PAGES = []   # (path, lastmod, priority)
 
@@ -47,7 +66,7 @@ PAGES = []   # (path, lastmod, priority)
 # ------------------------------------------------------------------ helpers
 def tok(s):
     for k, v in {"{{BIZ}}": B["name"], "{{PHONE}}": B["phone"], "{{EMAIL}}": B["email"], "{{ADDRESS}}": B["address"],
-                 "{{CITY}}": B["city"], "{{GSTIN}}": B["gstin"], "{{UPDATED}}": UPDATED, "{{STATE}}": B["state"]}.items():
+                 "{{CITY}}": B["city"], "{{GSTIN}}": B["gstin"], "{{UPDATED}}": UPDATED, "{{STATE}}": B["state"], "{{LEGAL}}": B["legal"], "{{GRIEVANCE}}": B["grievance_officer"]}.items():
         s = s.replace(k, v)
     return s
 
@@ -132,25 +151,25 @@ def header(path):
     links = "".join(f'<a href="{u}"{" aria-current=page" if path.startswith(u) else ""}>{n}</a>' for n, u in NAV)
     return f'''<div class="topbar"><div class="wrap"><div class="grp"><span class="pill-live"><i></i> Online booking &middot; Pickup from your door</span></div>
 <div class="grp l2"><a href="tel:+{B["phone_raw"]}">{icon("phone")} {esc(B["phone"])}</a><a href="mailto:{esc(B["email"])}">{icon("mail")} {esc(B["email"])}</a><span>{esc(B["hours"])}</span></div></div></div>
-<header class="site"><div class="wrap"><a class="brand" href="/" aria-label="{esc(B["name"])} home">{logo_svg()}<span><b>{esc(B["name"])}</b><small>Blue Dart authorised partner &middot; {esc(B["tagline_hi"])}</small></span></a>
+<header class="site"><div class="wrap"><a class="brand" href="/" aria-label="{esc(B["name"])} home">{logo_svg()}<span><b>{esc(B["name"])}</b><small>Blue Dart partner &middot; {esc(B["tagline_hi"])}</small></span></a>
 <button class="navbtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mainnav">{icon("menu")}</button>
-<nav class="main" id="mainnav" aria-label="Main">{links}<a class="cta" href="/book/">Book Now</a></nav></div></header>'''
+<nav class="main" id="mainnav" aria-label="Main">{links}<span class="authslot" id="authslot"></span><a class="cta" href="/book/">Book Now</a></nav></div></header>'''
 
 
 def footer():
-    sv = "".join(f'<li><a href="/services/{s["slug"]}/">{esc(s["title"])}</a></li>' for s in SERVICES)
+    sv = "".join(f'<li><a href="/services/{s["slug"]}/">{esc(s["title"])}</a></li>' for s in SERVICES if s["slug"] in FEATURED) + '<li><a href="/services/"><b>All services &rarr;</b></a></li>'
     pl = "".join(f'<li><a href="/policies/{p["slug"]}/">{esc(p["title"])}</a></li>' for p in POLICIES)
     soc = "".join(f'<a href="{esc(u)}" rel="noopener nofollow" target="_blank">{n.title()}</a>' for n, u in C.SOCIAL.items() if u)
     soc = f'<div class="social">{soc}</div>' if soc else ""
     return f'''<footer class="site"><div class="road" aria-hidden="true"><div class="roadtruck">{icon("truck")}</div></div>
 <div class="wrap"><div class="fgrid"><div><a class="brand" href="/">{logo_svg(gid="lgf")}<span><b>{esc(B["name"])}</b><small>{esc(B["tagline"])}</small></span></a>
-<p style="margin-top:14px">An independent courier booking partner of Blue Dart. Book online, pay securely and we collect from your doorstep.</p>
+<p style="margin-top:14px">Courier by air, road and sea. An independent third-party booking partner of Blue Dart - book online, pay securely and we collect from your doorstep.</p><p style="font-size:.88rem;color:#a9abd6">{esc(B["name"])} is operated by <b>{esc(B["legal"])}</b>.</p>
 <ul class="contact"><li>{icon("pin")}<span>{esc(B["address"])}</span></li><li>{icon("phone")}<a href="tel:+{B["phone_raw"]}">{esc(B["phone"])}</a></li><li>{icon("mail")}<a href="mailto:{esc(B["email"])}">{esc(B["email"])}</a></li><li>{icon("clock-small") if False else icon("clock")}<span>{esc(B["hours"])}</span></li></ul>{soc}</div>
 <div><h4>Services</h4><ul>{sv}</ul></div>
 <div><h4>Quick links</h4><ul><li><a href="/book/">Book a courier</a></li><li><a href="/calculator/">Rate &amp; GST calculator</a></li><li><a href="/track/">Track shipment</a></li><li><a href="/e-way-bill/">E-way bill help</a></li><li><a href="/guides/">Guides</a></li><li><a href="/faq/">FAQs</a></li><li><a href="/about/">About us</a></li><li><a href="/contact/">Contact</a></li><li><a href="/sitemap/">Sitemap</a></li></ul></div>
 <div><h4>Policies</h4><ul>{pl}</ul></div></div>
-<div class="fdisc"><p><b>Disclaimer:</b> {esc(B["name"])} is an independent third-party booking partner and is not Blue Dart Express Limited. &ldquo;Blue Dart&rdquo; and related marks are the property of their respective owners and are used only to describe the carrier whose services we book. Prices shown are indicative and final charges follow the tax invoice. Read our <a href="/policies/disclaimer/">Disclaimer</a> and <a href="/policies/terms-and-conditions/">Terms</a>.</p>
-<p>GSTIN: {esc(B["gstin"])} &middot; Consumer helpline: 1915 &middot; <a href="/policies/grievance-redressal/">Grievance redressal</a></p></div>
+<div class="fdisc"><p><b>Disclaimer:</b> {esc(B["name"])} (operated by {esc(B["legal"])}) is an independent third-party booking partner and is not Blue Dart Express Limited. &ldquo;Blue Dart&rdquo; and related marks are the property of their respective owners and are used only to describe the carrier whose services we book. Prices shown are indicative and final charges follow the tax invoice. Read our <a href="/policies/disclaimer/">Disclaimer</a> and <a href="/policies/terms-and-conditions/">Terms</a>.</p>
+<p>Operated by {esc(B["legal"])} &middot; GSTIN: {esc(B["gstin"])} &middot; Consumer helpline: 1915 &middot; <a href="/policies/grievance-redressal/">Grievance redressal</a></p></div>
 <div class="fbot"><span>&copy; {TODAY.year} {esc(B["name"])}. All rights reserved.</span><span>Made with care in India</span></div></div></footer>'''
 
 
@@ -165,19 +184,27 @@ def taskbar(path):
 
 def sscconf():
     track = next(c["track"] for c in C.CARRIERS if c["id"] == "bluedart")
-    cfg = {"base": BASE, "api": C.API_BASE.rstrip("/"), "rzp": C.RAZORPAY_KEY_ID, "biz": B["name"], "phone": B["phone"],
+    cfg = {"base": BASE, "api": C.API_BASE.rstrip("/"), "apiOn": bool(C.BACKEND_ENABLED or C.API_BASE), "gid": C.GOOGLE_CLIENT_ID, "rzp": C.RAZORPAY_KEY_ID, "biz": B["name"], "phone": B["phone"],
            "wa": B["phone_raw"], "supplierState": B["state"], "trackUrl": track, "ga4": C.GA4_ID}
     return f"<script>window.SSC={json.dumps(cfg)}</script>"
 
 
+def has_placeholders():
+    return ("example.com" in B["email"] or B["phone"].startswith("+91 90000") or "Your" in B["address"] or B["gstin"].startswith("00"))
+
+
 def org_ld():
     sameas = [u for u in C.SOCIAL.values() if u]
-    return {"@context": "https://schema.org", "@type": "LocalBusiness", "@id": SITE + "/#org", "name": B["name"], "url": SITE + "/",
-            "logo": SITE + "/assets/icons/icon-512.png", "image": SITE + "/assets/icons/og-default.png", "telephone": B["phone"],
-            "email": B["email"], "description": "Courier booking partner of Blue Dart offering domestic, international, surface, document and e-commerce courier services with online booking and GST invoices.",
-            "address": {"@type": "PostalAddress", "streetAddress": B["address"], "addressLocality": B["city"], "addressRegion": B["state"], "postalCode": B["pin"], "addressCountry": "IN"},
-            "areaServed": {"@type": "Country", "name": "India"}, "openingHours": B["hours"], "priceRange": "$$",
-            **({"sameAs": sameas} if sameas else {})}
+    d = {"@context": "https://schema.org", "@type": "LocalBusiness", "@id": SITE + "/#org", "name": B["name"], "legalName": B["legal"], "url": SITE + "/",
+         "logo": SITE + "/assets/icons/icon-512.png", "image": SITE + "/assets/icons/og-default.png",
+         "description": "Courier booking partner of Blue Dart offering courier by air, road and sea with online booking, secure payment and GST invoices.",
+         "areaServed": {"@type": "Country", "name": "India"}}
+    if sameas:
+        d["sameAs"] = sameas
+    if not has_placeholders():   # never publish made-up contact details to Google
+        d.update({"telephone": B["phone"], "email": B["email"], "openingHours": B["hours_schema"],
+                  "address": {"@type": "PostalAddress", "streetAddress": B["address"], "addressLocality": B["city"], "addressRegion": B["state"], "postalCode": B["pin"], "addressCountry": "IN"}})
+    return d
 
 
 def site_ld():
@@ -186,8 +213,6 @@ def site_ld():
 
 def layout(path, title, desc, body, *, schema=None, og=None, robots="index,follow", suffix=True, noindex=False):
     full_title = f"{title} | {B['name']}" if suffix and len(title) + len(B["name"]) + 3 <= 66 else title
-    if path != "/404.html":
-        PAGES.append((path, TODAY.isoformat(), "1.0" if path == "/" else "0.8"))
     canon = SITE + (path if path != "/404.html" else "/")
     ver = ""
     if C.GSC_VERIFICATION:
@@ -200,21 +225,27 @@ def layout(path, title, desc, body, *, schema=None, og=None, robots="index,follo
     doc = f'''<!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(full_title)}</title><meta name="description" content="{esc(desc)}">
-<meta name="robots" content="{"noindex,follow" if noindex else robots}"><link rel="canonical" href="{canon}">
-<script>document.documentElement.className="js"</script><meta name="theme-color" content="#6c4dff"><meta name="application-name" content="{esc(B["name"])}">
+<meta name="robots" content="{"noindex,follow" if noindex else robots}"><link rel="canonical" href="{canon}"><link rel="alternate" hreflang="en-IN" href="{canon}"><link rel="alternate" hreflang="x-default" href="{canon}">
+<script>document.documentElement.className="js";setTimeout(function(){{if(!document.documentElement.getAttribute("data-ready"))document.documentElement.className+=" rv-all"}},2500)</script><meta name="theme-color" content="#6c4dff"><meta name="application-name" content="{esc(B["name"])}">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/assets/icons/favicon.svg" type="image/svg+xml"><link rel="icon" href="/assets/icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website"><meta property="og:site_name" content="{esc(B["name"])}"><meta property="og:title" content="{esc(full_title)}">
 <meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{canon}"><meta property="og:image" content="{ogimg}"><meta property="og:locale" content="en_IN">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{esc(full_title)}"><meta name="twitter:description" content="{esc(desc)}"><meta name="twitter:image" content="{ogimg}">
 {ver}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/assets/style.css?v={TODAY.strftime("%Y%m%d")}">{schemas}{sscconf()}{ts}</head>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"></noscript>
+<link rel="stylesheet" href="/assets/style.css?v={file_ver("style.css")}">{schemas}{sscconf()}{ts}</head>
 <body><a class="skip" href="#main">Skip to content</a><div class="bg-anim" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
 {header(path)}<main id="main">{body}</main>{footer()}{taskbar(path)}
 <a class="wa-float" href="{wa_link("Hello, I want to book a courier.")}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">{icon("whatsapp")}</a>
-<script type="module" src="/assets/app.js?v={TODAY.strftime("%Y%m%d")}"></script></body></html>'''
+<script type="module" src="/assets/app.js?v={file_ver("app.js")}"></script></body></html>'''
     doc = tok(doc)
+    if path != "/404.html" and not noindex:
+        h = hashlib.md5(re.sub(r"\?v=\w+", "", doc).encode()).hexdigest()
+        old = LASTMOD.get(path)
+        if not old or old["hash"] != h:
+            LASTMOD[path] = old = {"hash": h, "date": TODAY.isoformat()}
+        PAGES.append((path, old["date"], "1.0" if path == "/" else "0.8"))
     write(path.lstrip("/") if path.endswith(".html") else path.lstrip("/") + "index.html", fixbase(doc))
 
 
@@ -237,7 +268,7 @@ def faq_ld(faqs):
 
 
 def svc_card(s, i):
-    return (f'<a class="card rv {TONES[i % 5]}" href="/services/{s["slug"]}/"><span class="badge">{esc(s["badge"])}</span><div class="ico">{icon(s["icon"] if s["icon"] in ["plane","truck","pallet","clock","document","globe","cart","building"] else SLUG_ICONS[s["slug"]])}</div>'
+    return (f'<a class="card rv {TONES[i % 5]}" href="/services/{s["slug"]}/"><span class="badge">{esc(s["badge"])}</span><div class="ico">{icon(SLUG_ICONS.get(s["slug"], s["icon"]))}</div>'
             f'<h3>{esc(s["title"])}</h3><p>{esc(tok(s["short"]))}</p><span class="more">Explore {icon("arrow", "arr")}</span></a>').replace('<svg class="ic ic-arrow arr"', '<svg style="width:18px;height:18px" class="ic ic-arrow arr"')
 
 
@@ -252,8 +283,15 @@ def policy_card(p, i):
 
 
 # ------------------------------------------------------------------ pages
+def mode_cards():
+    items = [("air", "plane", "By Air", "Domestic Priority, time-definite, Dart Apex, air cargo and international express - when speed matters.", "/services/#air"),
+             ("road", "road", "By Road", "Surface parcels, pallets and truckload movement - the economical way for heavy and bulky goods.", "/services/#road"),
+             ("sea", "ship", "By Ship", "Sea freight (FCL/LCL) to world ports - best for large, non-urgent export and import cargo.", "/services/#sea")]
+    return '<div class="modes">' + "".join(f'<a class="mode {c} rv" href="{u}">{icon(ic)}<div><h3>{t}</h3><p>{d}</p></div></a>' for c, ic, t, d, u in items) + "</div>"
+
+
 def page_home():
-    svc = "".join(svc_card(s, i) for i, s in enumerate(SERVICES))
+    svc = "".join(svc_card(s, i) for i, s in enumerate([x for f in FEATURED for x in SERVICES if x["slug"] == f]))
     steps = [("form", "Fill the booking form", "Enter PIN codes, weight, addresses and pick a pickup slot. Your price with GST appears instantly."),
              ("card", "Pay online", "Pay securely through the payment gateway. Your pickup is created only after the payment succeeds."),
              ("pickup", "We collect from you", "Our pickup partner arrives in your slot, checks the parcel and hands over the receipt."),
@@ -268,9 +306,9 @@ def page_home():
     guides = "".join(guide_card(g, i) for i, g in enumerate(GUIDES[:3]))
     faqs = faq_items(FAQS[:6])
     chips = "".join(f'<li>{icon(i)}{t}</li>' for i, t in [("bolt", "Instant price"), ("shield", "GST-ready invoice"), ("pin", "Doorstep pickup"), ("globe", "India &amp; abroad")])
-    body = f'''<section class="hero"><div class="wrap"><div><span class="eyebrow">{icon("bolt")} Blue Dart authorised booking partner</span>
+    body = f'''<section class="hero"><div class="wrap"><div><span class="eyebrow">{icon("bolt")} Blue Dart third-party booking partner</span>
 <h1>Book your courier online. <span class="grad-text">We pick up, you relax.</span></h1><p class="hi">{esc(B["tagline_hi"])}</p>
-<p class="lead">{esc(B["name"])} lets you compare services, see the full price with GST, pay online and schedule a doorstep pickup for documents, parcels, e-commerce orders and international shipments - all in one clean booking flow.</p>
+<p class="lead">{esc(B["name"])} books courier by air, road and sea: see the full price with GST, pay online and schedule a doorstep pickup for documents, parcels, e-commerce orders, cargo and international shipments - all in one clean booking flow, with Blue Dart as our main carrier.</p>
 <div class="hero-cta"><a class="btn primary" href="/book/">{icon("box")} Book a courier</a><a class="btn ghost" href="/calculator/">{icon("calc")} Check price</a></div>
 <ul class="chips">{chips}</ul>
 <form class="quick" id="quick" novalidate><h3>{icon("calc")} Quick price estimate</h3><div class="qgrid">
@@ -281,45 +319,74 @@ def page_home():
 <div class="qresult" id="qres" aria-live="polite"></div></form></div>
 <div class="scene-box">{hero_scene()}</div></div></section>
 
-<section class="s"><div class="wrap"><div class="sh"><span class="kicker">What we send</span><h2>Every kind of courier, one simple place</h2>
-<p>From a single document to heavy cargo and cross-border parcels, pick the service that fits your deadline and your budget. Each service page explains how it works, what you can send and what to check first.</p></div>
-<div class="grid g4">{svc}</div></div></section>
+<section class="s"><div class="wrap"><div class="sh"><span class="kicker">Choose your route</span><h2>By air, by road or by ship</h2>
+<p>Whatever the size, speed or destination, we book the right mode for you - and tell you honestly when another mode is cheaper.</p></div>{mode_cards()}</section>
 
-<section class="s alt"><div class="wrap"><div class="sh"><span class="kicker">How it works</span><h2>From booking to doorstep in four easy steps</h2>
+<section class="s alt"><div class="wrap"><div class="sh"><span class="kicker">What we send</span><h2>Every kind of courier, one simple place</h2>
+<p>From a single document to heavy cargo and cross-border parcels, pick the service that fits your deadline and your budget. Each service page explains how it works, what you can send and what to check first.</p></div>
+<div class="grid g4">{svc}</div><p style="text-align:center;margin-top:30px"><a class="btn ghost" href="/services/">See all {len(SERVICES)} services</a></p></div></section>
+
+<section class="s"><div class="wrap"><div class="sh"><span class="kicker">How it works</span><h2>From booking to doorstep in four easy steps</h2>
 <p>No phone tag and no guesswork. Here is exactly what happens after you open the booking form.</p></div><div class="steps">{st}</div>
 <p style="text-align:center;margin-top:34px"><a class="btn primary" href="/book/">Start booking {icon("arrow", "arr")}</a></p></div></section>
 
-<section class="s"><div class="wrap"><div class="sh"><span class="kicker">Why {esc(B["short"])}</span><h2>Built to feel like an app, backed by real people</h2>
+<section class="s alt"><div class="wrap"><div class="sh"><span class="kicker">Why {esc(B["short"])}</span><h2>Built to feel like an app, backed by real people</h2>
 <p>We combined the reach of a national carrier with the personal service of a local courier shop. You get transparent charges, careful handling and someone who answers the phone.</p></div>
 <div class="grid g4">{wh}</div></div></section>
 
-<section class="s alt"><div class="wrap"><div class="sh"><span class="kicker">Carrier network</span><h2>One booking desk, a growing list of carriers</h2>
+<section class="s"><div class="wrap"><div class="sh"><span class="kicker">Carrier network</span><h2>One booking desk, a growing list of carriers</h2>
 <p>Blue Dart is live today. We add more carriers only when their official partner access is approved, so every option you see on the booking page is one we can actually deliver.</p></div><div class="carriers">{car}</div></div></section>
 
-<section class="s"><div class="wrap"><div class="band rv"><div><h2>Sending goods worth more than Rs 50,000?</h2><p>You will usually need a GST e-way bill. Generate it free on the official portal, then enter the 12-digit number while booking. Our step-by-step guide shows how.</p></div><a class="btn" href="/e-way-bill/">E-way bill help</a></div></div></section>
+<section class="s alt"><div class="wrap"><div class="band rv"><div><h2>Sending goods worth more than Rs 50,000?</h2><p>You will usually need a GST e-way bill. Generate it free on the official portal, then enter the 12-digit number while booking. Our step-by-step guide shows how.</p></div><a class="btn" href="/e-way-bill/">E-way bill help</a></div></div></section>
 
-<section class="s alt"><div class="wrap"><div class="sh"><span class="kicker">Learn &amp; save</span><h2>Practical courier guides</h2><p>Plain-English advice on packing, charges, paperwork and claims, written for senders in India.</p></div>
+<section class="s"><div class="wrap"><div class="sh"><span class="kicker">Learn &amp; save</span><h2>Practical courier guides</h2><p>Plain-English advice on packing, charges, paperwork and claims, written for senders in India.</p></div>
 <div class="grid g3">{guides}</div><p style="text-align:center;margin-top:30px"><a class="btn ghost" href="/guides/">All guides</a></p></div></section>
 
-<section class="s"><div class="wrap"><div class="sh"><span class="kicker">FAQ</span><h2>Quick answers before you book</h2></div><div class="faq">{faqs}</div>
+<section class="s alt"><div class="wrap"><div class="sh"><span class="kicker">FAQ</span><h2>Quick answers before you book</h2></div><div class="faq">{faqs}</div>
 <p style="text-align:center;margin-top:28px"><a class="btn ghost" href="/faq/">See all FAQs</a></p></div></section>
 <section class="s"><div class="wrap"><div class="band rv"><div><h2>Your next parcel is a two-minute booking away</h2><p>Check the price, pay online and we will be at your door in the slot you choose.</p></div><a class="btn" href="/book/">Book a courier</a></div></div></section>'''
     # quick form uses a hidden select replaced by JS; keep a single svc field
     body = body.replace('<input type="hidden" name="svc" value="domestic-express"><select name="svc" hidden></select>', '<select name="svc" hidden></select>')
-    layout("/", f"Courier Booking Online in India - Blue Dart Partner",
-           f"Book courier online with {B['name']}: instant prices with GST, secure payment, doorstep pickup and Blue Dart delivery across India and abroad.",
+    layout("/", f"Courier Booking Online - By Air, Road &amp; Sea".replace("&amp;", "&"),
+           f"Book courier online with {B['name']}: air, road and sea shipping, instant prices with GST, secure payment, doorstep pickup and Blue Dart delivery in India and abroad.",
            body, schema=[faq_ld(FAQS[:6])], suffix=True)
 
 
+BD_RANGE = [
+    ("Domestic Priority", "Time-critical domestic express with tracking.", "Domestic Express"),
+    ("Domestic Priority 1030 / 1200", "Time-definite delivery by 10:30 or 12:00 on the next possible business day, select PIN codes.", "Time-Definite Delivery"),
+    ("Critical Express", "Day-definite express for critical items such as passports, tenders and property papers (under 32 kg per package).", "Document Courier"),
+    ("Air Express Package", "The carrier's air express parcel service.", "Domestic Express"),
+    ("Dart Apex / Apex 1200", "Day-definite air delivery for commercial shipments of 10 kg and above; Apex 1200 delivers by 12:00 on select PIN codes.", "Dart Apex"),
+    ("Surface / eCom Lite Surface", "Economical road and rail movement, including a surface option for e-commerce parcels.", "Surface &amp; Ground, E-commerce"),
+    ("Express Pallet", "Pallet-based movement for heavier consignments.", "Road Freight &amp; Pallets"),
+    ("Airport to Airport, Charters, Interline", "Special air cargo options for urgent, large or high-value freight.", "Air Cargo &amp; Charters"),
+    ("Temperature Controlled Logistics", "Cold-chain movement for pharma, samples and perishables.", "Temperature-Controlled"),
+    ("International Services", "Express documents and parcels to destinations worldwide.", "International Express"),
+]
+
+
 def page_services_index():
-    svc = "".join(svc_card(s, i) for i, s in enumerate(SERVICES))
-    body = pagehead([("Services", None)], "Courier services for every parcel", "Domestic and international, air and surface, documents to heavy cargo - choose the service that matches your deadline and budget.", "truck") + \
-        f'''<section class="s"><div class="wrap"><div class="grid g4">{svc}</div>
-<div class="prose rv" style="margin-top:44px"><h2>How to choose the right service</h2><p>Start with the deadline. If the parcel must arrive fast, pick Domestic Express or Time-Definite. If cost matters more than speed and the parcel is heavy, Surface &amp; Ground is usually the smarter choice. Documents have their own service because they are light and often time-critical, while sellers who ship many orders every week should look at our e-commerce and corporate options.</p>
-<p>Whatever you choose, the same rules apply: declare the contents honestly, pack for a long journey, give a complete address with the correct PIN code and keep the invoice copy with the parcel. Read the <a href="/policies/prohibited-and-restricted-items/">prohibited items policy</a> and the <a href="/policies/item-wise-shipping-policy/">item-wise shipping policy</a> before you pack, and use the <a href="/calculator/">calculator</a> to see charges and GST before you book.</p>
-<p>Online booking is available for the standard domestic services. Heavy cargo, international, e-commerce and corporate shipments are quoted individually because weight, dimensions, customs paperwork and volumes change the price - <a href="/contact/">contact us</a> and we will respond with a quote.</p></div></div></section>'''
-    layout("/services/", "Courier Services - Domestic, International &amp; Cargo".replace("&amp;", "&"),
-           f"Explore {B['name']} courier services: domestic express, surface, heavy cargo, time-definite, documents, international and e-commerce delivery.", body)
+    groups = [("air", "plane", "By Air", "Fast door-to-door and cargo options for urgent shipments.", "Air"),
+              ("road", "road", "By Road", "Economical surface, pallet and truckload movement.", "Road"),
+              ("sea", "ship", "By Ship (Sea Freight)", "Container and cargo shipping to world ports, arranged through partner forwarders.", "Sea"),
+              ("business", "building", "Specialised &amp; Business", "Cold chain, e-commerce, COD and corporate contracts.", None)]
+    sec = ""
+    n = 0
+    for gid, ic, title, sub, mode in groups:
+        items = [x for x in SERVICES if (MODE_OF.get(x["slug"]) == mode if mode else MODE_OF.get(x["slug"]) in ("Business", "Specialised"))]
+        cards = "".join(svc_card(x, n + i) for i, x in enumerate(items)); n += len(items)
+        sec += f'<div class="modehead" id="{gid}">{icon(ic)}<div><h2>{title}</h2><p style="margin:0;color:var(--muted)">{sub}</p></div></div><div class="grid g4">{cards}</div>'
+    rows = "".join(f"<tr><td><strong>{a}</strong></td><td>{b}</td><td>{c}</td></tr>" for a, b, c in BD_RANGE)
+    body = pagehead([("Services", None)], "Courier services - by air, road &amp; sea", "Domestic and international, documents to heavy cargo, parcels to containers. Choose the mode that matches your deadline and budget.", "truck") + \
+        f'''<section class="s"><div class="wrap">{sec}
+<div class="prose rv" style="margin-top:50px"><h2>The Blue Dart service range we book</h2><p>As an independent third-party partner we book the Blue Dart services below, depending on the route, PIN codes and your shipment. Names and availability are set by the carrier and can change, so we confirm the exact service when you book or request a quote.</p>
+<div class="cmpwrap"><table class="cmp"><thead><tr><th>Carrier service</th><th>What it is</th><th>Our page</th></tr></thead><tbody>{rows}</tbody></table></div>
+<h2>How to choose the right service</h2><p>Start with the deadline. If the parcel must arrive fast, pick Domestic Express, Time-Definite or Dart Apex. If cost matters more than speed and the shipment is heavy, road or pallet movement is usually smarter, and for large export or import cargo that is not urgent, sea freight is often the most economical option. Documents have their own service because they are light and often time-critical. Our guide <a href="/guides/air-vs-road-vs-sea-which-courier-mode-to-choose/">air vs road vs sea</a> compares the three modes side by side.</p>
+<p>Whatever you choose, declare the contents honestly, pack for a long journey, give a complete address with the correct PIN code and keep the invoice with the parcel. Read the <a href="/policies/prohibited-and-restricted-items/">prohibited items policy</a>, the <a href="/policies/item-wise-shipping-policy/">item-wise shipping policy</a> and the <a href="/policies/freight-cargo-and-sea-shipping-policy/">freight and sea shipping policy</a> before you pack.</p>
+<p>Online booking is available for standard domestic parcels. Cargo, sea freight, international, cold-chain, e-commerce and corporate shipments are quoted individually because weight, dimensions, customs paperwork and volumes change the price - <a href="/contact/">contact us</a> and we will reply with a quote. Use the <a href="/calculator/">calculator</a> for instant prices with GST on the online services.</p></div></div></section>'''
+    layout("/services/", "Courier Services - By Air, Road &amp; Sea".replace("&amp;", "&"),
+           f"Explore {B['name']} services: courier by air, road and ship - Domestic Priority, Dart Apex, surface, pallets, sea freight, cold chain, international and e-commerce.", body)
 
 
 def page_service(s, i):
@@ -329,9 +396,9 @@ def page_service(s, i):
     ideal = "".join(f"<li>{esc(tok(x))}</li>" for x in s["ideal"])
     feat = "".join(f"<li>{esc(tok(x))}</li>" for x in s["features"])
     body_html = add_ids(tok(s["body"])) + f'<h2 id="at-a-glance">At a glance</h2><h3>Best suited for</h3><ul>{ideal}</ul><h3>What you get</h3><ul>{feat}</ul>'
-    others = "".join(f'<a href="/services/{o["slug"]}/">{icon(o["icon"])}<span>{esc(o["title"])}</span></a>' for o in [x for x in SERVICES if x["slug"] != slug][:5])
+    others = "".join(f'<a href="/services/{o["slug"]}/">{icon(SLUG_ICONS.get(o["slug"], o["icon"]))}<span>{esc(o["title"])}</span></a>' for o in [x for x in SERVICES if x["slug"] != slug][:5])
     side = f'<aside class="side">{cta_box("Book this service" if slug in BOOKABLE else "Need a quote?", "Instant price with GST." if slug in BOOKABLE else "Tell us what you are sending and we will reply with a quote.", book, label)}{toc_html(body_html)}<div class="box"><h4>Other services</h4><div class="related">{others}</div></div></aside>'
-    body = pagehead([("Services", "/services/"), (s["title"], None)], esc(s["title"]), esc(tok(s["short"])), s["icon"]) + \
+    body = pagehead([("Services", "/services/"), (s["title"], None)], esc(s["title"]), esc(tok(s["short"])), SLUG_ICONS.get(slug, s["icon"])) + \
         f'<div class="wrap"><div class="layout"><article class="prose">{body_html}</article>{side}</div></div>'
     svc_ld = {"@context": "https://schema.org", "@type": "Service", "name": s["title"], "description": tok(s["short"]), "provider": {"@id": SITE + "/#org"}, "areaServed": "IN", "serviceType": "Courier service"}
     layout(f"/services/{slug}/", f'{s["title"]}', tok(s["short"]) + f" Book with {B['name']}.",
@@ -386,11 +453,11 @@ def page_faq():
 
 def page_about():
     body = pagehead([("About us", None)], f"About {esc(B['name'])}", "A local courier booking desk with the reach of a national carrier.", "building") + f'''<div class="wrap"><div class="layout"><article class="prose">
-<h2 id="who-we-are">Who we are</h2><p>{esc(B["name"])} is a courier booking service based in {esc(B["city"])}. We work as an independent third-party partner of Blue Dart: customers book with us, we collect the parcel from their door and hand it into the Blue Dart network for delivery. We are not Blue Dart Express Limited, and we say so clearly on every page so there is never any confusion about who you are dealing with.</p>
+<h2 id="who-we-are">Who we are</h2><p>{esc(B["name"])} is the online courier booking brand of {esc(B["legal"])}, based in {esc(B["city"])}. {esc(B["legal"])} is the registered trade name that issues your invoice and holds our GST registration. We book shipments by air, by road and by ship (sea freight), and we work as an independent third-party partner of Blue Dart: customers book with us, we collect the parcel from their door and hand it into the Blue Dart network for delivery. We are not Blue Dart Express Limited, and we say so clearly on every page so there is never any confusion about who you are dealing with.</p>
 <h2 id="what-we-do">What we do</h2><p>We take the hard parts of shipping off your plate. You tell us what you are sending and where it is going; we show you the full price with GST, take payment online and schedule a pickup. After pickup the parcel receives a waybill (AWB) number so you can follow it until delivery. For e-commerce sellers and businesses we also arrange recurring pickups and monthly billing.</p>
 <h2 id="how-we-work">How we work</h2><ul><li><strong>Transparent charges:</strong> freight, fuel surcharge, pickup fee, optional insurance and GST are listed line by line.</li><li><strong>Pay first:</strong> pickups are created after online payment so bookings stay genuine.</li><li><strong>Honest declarations:</strong> we ask senders to declare contents and value accurately, because wrong declarations cause delays, seizure and rejected claims.</li><li><strong>Human support:</strong> you can call or WhatsApp us when something looks wrong instead of waiting on an automated mailbox.</li></ul>
 <h2 id="our-promise">Our promise to customers</h2><p>We will explain what a service can and cannot do, tell you when something is restricted and give you realistic delivery expectations rather than guarantees we cannot control. If a shipment is delayed, damaged or lost we help you raise and follow up the claim with the carrier under the terms described in our <a href="/policies/liability-claims-and-insurance-policy/">liability and claims policy</a>.</p>
-<h2 id="business-details">Business details</h2><table><tbody><tr><th>Trade name</th><td>{esc(B["name"])}</td></tr><tr><th>Address</th><td>{esc(B["address"])}</td></tr><tr><th>GSTIN</th><td>{esc(B["gstin"])}</td></tr><tr><th>Phone</th><td>{esc(B["phone"])}</td></tr><tr><th>Email</th><td>{esc(B["email"])}</td></tr><tr><th>Hours</th><td>{esc(B["hours"])}</td></tr></tbody></table>
+<h2 id="business-details">Business details</h2><table><tbody><tr><th>Website brand</th><td>{esc(B["name"])}</td></tr><tr><th>Operated by (trade name)</th><td>{esc(B["legal"])}</td></tr><tr><th>Website</th><td>{esc(SITE)}</td></tr><tr><th>Address</th><td>{esc(B["address"])}</td></tr><tr><th>GSTIN</th><td>{esc(B["gstin"])}</td></tr><tr><th>Phone</th><td>{esc(B["phone"])}</td></tr><tr><th>Email</th><td>{esc(B["email"])}</td></tr><tr><th>Hours</th><td>{esc(B["hours"])}</td></tr></tbody></table>
 <h2 id="trademarks">Trademarks and independence</h2><p>Blue Dart is a registered trademark of its owner. We use the name only to describe the carrier whose services we book, and our logo, colours and design are our own. See the <a href="/policies/disclaimer/">disclaimer</a> for details.</p>
 </article><aside class="side">{cta_box()}<div class="box"><h4>Get in touch</h4><p style="margin:0">{esc(B["phone"])}<br>{esc(B["email"])}</p></div></aside></div></div>'''
     layout("/about/", f"About {B['name']}", f"Learn who {B['name']} is: an independent Blue Dart partner offering online courier booking, doorstep pickup and transparent GST pricing in {B['city']}.", body, suffix=False)
@@ -494,6 +561,13 @@ def page_book():
     layout("/book/", "Book a Courier Online - Pickup, Pay &amp; Track".replace("&amp;", "&"), f"Book a courier online with {B['name']}: enter PINs and weight, see your price with GST, pay securely and schedule a doorstep pickup.", body)
 
 
+def page_account():
+    body = pagehead([("My account", None)], "My account", "Sign in with Google to see your bookings and autofill your details.", "user") + f'''<div class="wrap"><div class="layout" style="grid-template-columns:minmax(0,1fr) 300px"><div class="prose"><div id="acc"><p>Loading your account&hellip;</p></div>
+<h2>About signing in</h2><p>Signing in is optional. You can always book as a guest. When you sign in with Google we receive your name, email address and profile picture from Google so we can show your bookings and fill in the booking form for you. We never receive your Google password. You can sign out at any time, and you can ask us to delete your account data under our <a href="/policies/privacy-policy/">Privacy Policy</a>.</p></div>
+<aside class="side">{cta_box("Need to ship something?", "Book in two minutes - signed in or as a guest.", "/book/", "Book now")}</aside></div></div>'''
+    layout("/account/", "My Account - Bookings &amp; Sign-in".replace("&amp;", "&"), f"Sign in with Google to view your {B['name']} bookings, autofill the booking form and track your shipments.", body, noindex=True)
+
+
 def page_sitemap():
     def ul(items):
         return "<ul>" + "".join(f'<li><a href="{u}">{esc(n)}</a></li>' for n, u in items) + "</ul>"
@@ -510,15 +584,38 @@ def page_404():
 
 
 # ------------------------------------------------------------------ static files
+def bundle_worker(rates_json):
+    """Builds ONE self-contained dist/_worker.js (Cloudflare Pages 'advanced mode'): works with Git deploys AND drag-and-drop uploads.
+    /api/* is handled here; every other request goes straight to the static files (and _routes.json keeps static traffic off the worker)."""
+    pricing = (ROOT / "server" / "pricing.js").read_text()
+    api = (ROOT / "server" / "api.js").read_text()
+    pricing = re.sub(r"^export (async function|function|const)", r"\1", pricing, flags=re.M)
+    api = re.sub(r'^import .*?;\s*$', "", api, flags=re.M)
+    api = re.sub(r"^export (async function|function|const)", r"\1", api, flags=re.M)
+    assert "export default {" in api
+    api = api.replace("export default {", "const apiHandler = {", 1)
+    tail = """
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) return apiHandler.fetch(request, env);
+    return env.ASSETS.fetch(request);
+  },
+};
+"""
+    return "// AUTO-GENERATED by build.py - do not edit. Source: server/api.js + server/pricing.js\n" + f"const RATES = {json.dumps(rates_json)};\n" + pricing + "\n" + api + tail
+
+
 def write_static():
     A = DIST / "assets"
     shutil.copytree(ROOT / "src" / "assets", A, dirs_exist_ok=True)
     shutil.copy(ROOT / "src" / "pricing.js", A / "pricing.js")
-    shutil.copy(ROOT / "src" / "pricing.js", ROOT / "worker" / "pricing.js")
+    (ROOT / "server").mkdir(exist_ok=True)
+    shutil.copy(ROOT / "src" / "pricing.js", ROOT / "server" / "pricing.js")
     rj = dict(C.RATES)
     rj["supplier_state"] = B["state"]
     (A / "rates.json").write_text(json.dumps(rj, indent=1), encoding="utf-8")
-    (ROOT / "worker" / "rates.json").write_text(json.dumps(rj, indent=1), encoding="utf-8")
+    (ROOT / "server" / "rates.json").write_text(json.dumps(rj, indent=1), encoding="utf-8")
     write("assets/icons/favicon.svg", favicon_svg())
     write("assets/icons/maskable.svg", maskable_svg())
     write("assets/icons/og-default.svg", og_svg(B["name"], B["tagline"] + " - Blue Dart partner"))
@@ -531,11 +628,15 @@ def write_static():
                           {"src": BASE + "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
                           {"src": BASE + "/assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
     write("site.webmanifest", json.dumps(manifest, indent=1))
-    write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
+    write("robots.txt", f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /account/\n\nSitemap: {SITE}/sitemap.xml\n")
     urls = "".join(f"<url><loc>{SITE}{p}</loc><lastmod>{lm}</lastmod><priority>{pr}</priority></url>" for p, lm, pr in sorted(PAGES))
-    write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>')
+    urls = "\n".join(f"<url><loc>{SITE}{p}</loc><lastmod>{lm}</lastmod></url>" for p, lm, pr in sorted(PAGES))
+    write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}\n</urlset>\n')
+    write("_worker.js", bundle_worker(rj))
+    write("_routes.json", json.dumps({"version": 1, "include": ["/api/*"], "exclude": []}))
+    LASTMOD_FILE.write_text(json.dumps(LASTMOD, indent=1, sort_keys=True))
     write(".nojekyll", "")
-    write("_headers", "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n/assets/*\n  Cache-Control: public, max-age=86400\n")
+    write("_headers", "/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: SAMEORIGIN\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n/assets/*\n  Cache-Control: public, max-age=86400\n")
 
 
 def main():
@@ -551,7 +652,7 @@ def main():
     page_policies_index()
     for i, p in enumerate(POLICIES):
         page_policy(p, i)
-    page_faq(); page_about(); page_contact(); page_calculator(); page_track(); page_eway(); page_book(); page_sitemap(); page_404()
+    page_faq(); page_about(); page_contact(); page_account(); page_calculator(); page_track(); page_eway(); page_book(); page_sitemap(); page_404()
     write_static()
     print(f"Built {len(PAGES)} pages into {DIST}  (base path: '{BASE or '/'}', site: {SITE})")
     if "--no-audit" not in sys.argv:

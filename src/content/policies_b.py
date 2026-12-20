@@ -77,6 +77,9 @@ POLICIES_B = [
 <h2>ID and KYC at delivery</h2>
 <p>For some shipments, the carrier may ask the receiver to show a valid photo ID or share an OTP at delivery. Certain items, valuables and international shipments may need KYC details of the sender or receiver. Delivery can be delayed or refused if this cannot be provided.</p>
 
+<h2>Modes of transport</h2>
+<p>Shipments may travel by air, by road or by ship, depending on the service you book. Air services are generally the fastest and are used for time-critical parcels and documents. Road and surface services suit heavier or less urgent consignments, including pallets. Sea freight is arranged through partner freight forwarders and shipping lines, is slower, and is usually quote-based. The mode, route and transit time are decided by the carrier or forwarder, and the mode used may change if operations require it. For larger consignments see our <a href="/policies/freight-cargo-and-sea-shipping-policy/">Freight, Cargo &amp; Sea Shipping Policy</a>.</p>
+
 <h2>Domestic and international shipments</h2>
 <p>Domestic shipments move within India. International shipments are subject to the rules of the destination country, customs clearance, duties and taxes, and the carrier's list of restricted goods. Customs duties and any local charges are normally payable by the receiver unless agreed otherwise, and customs holds can add significant delay.</p>
 
@@ -255,6 +258,9 @@ POLICIES_B = [
 <li><strong>Limitation:</strong> live plants are perishable, so damage from delay is not covered.</li>
 </ul>
 
+<h2>Heavy, bulk and sea freight cargo</h2>
+<p>Heavy, bulky or palletised consignments are handled as freight and are normally quoted individually rather than priced through the calculator. Pack them on sturdy pallets or in crates, secure and wrap the load, and mark each package clearly. For sea freight, protect goods against moisture and use ISPM-15 compliant wooden packaging where wood is used. Share accurate weight, dimensions and cargo description before booking, because charges and acceptance depend on them. Dangerous goods, batteries and liquids need prior disclosure and may be refused. Full terms are in our <a href="/policies/freight-cargo-and-sea-shipping-policy/">Freight, Cargo &amp; Sea Shipping Policy</a>.</p>
+
 <h2>Declared value and insurance, in general</h2>
 <p>For anything valuable, declare the true value and consider insurance. Read the <a href="/policies/liability-claims-and-insurance-policy/">Liability, Claims and Insurance Policy</a> and the <a href="/policies/shipping-and-delivery-policy/">Shipping and Delivery Policy</a>. For questions, contact us at {{EMAIL}} or {{PHONE}}, or use the <a href="/calculator/">calculator</a> to estimate charges.</p>""",
     },
@@ -310,6 +316,9 @@ POLICIES_B = [
 
 <h2>Settlement process and timeline</h2>
 <p>After we receive complete documents, we register the claim with the carrier. The carrier investigates, and may ask for more information or inspect the shipment. Our target is to complete settlement within 30-45 days of a complete claim, but this is a target, not a guarantee, and it depends on the carrier and any insurer. Approved amounts are paid to the sender by bank transfer or the original payment method, in line with the carrier's decision. Freight charges are not refundable merely because a claim is made, unless the carrier or we agree.</p>
+
+<h2>Air cargo, road freight and sea freight</h2>
+<p>For air cargo, road freight and sea freight, the terms of the carrier's airway bill, lorry receipt or bill of lading apply, and these limit liability and set the time within which claims must be notified. Such limits can be well below the value of the goods. We recommend cargo or marine insurance for all freight consignments, arranged before dispatch. See our <a href="/policies/freight-cargo-and-sea-shipping-policy/">Freight, Cargo &amp; Sea Shipping Policy</a> for more.</p>
 
 <h2>If you are not satisfied</h2>
 <p>If your claim is delayed or rejected and you wish to escalate, use our <a href="/policies/grievance-redressal/">Grievance Redressal</a> process. You can also reach us on {{PHONE}} or through the <a href="/contact/">contact page</a>.</p>""",

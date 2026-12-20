@@ -1,4 +1,4 @@
-/* Shri Shyam Courier - bright, animated light theme. Edit here; build.py copies it to dist. */
+/* Fastway Courier - bright, animated light theme. Edit here; build.py copies it to dist. */
 :root{
   --ink:#1b1f3b;--muted:#585d84;--bg:#fffdf9;--surface:#fff;--line:#ebe7f8;--soft:#f6f3ff;
   --p1:#6c4dff;--p2:#ff3d81;--p3:#ff8a1f;--p4:#00b8a0;--p5:#1fb2ff;--ok:#12a36b;--err:#e0334c;
@@ -295,7 +295,7 @@ footer.site .contact li{display:flex;gap:10px;align-items:flex-start}footer.site
 
 /* ---------- reveal on scroll ---------- */
 .js .rv{opacity:0;transform:translateY(26px) scale(.97);transition:opacity .7s,transform .7s}.js .rv.in{opacity:1;transform:none}
-.noscript .rv{opacity:1;transform:none}
+.noscript .rv,.rv-all .rv{opacity:1!important;transform:none!important}
 
 /* ---------- responsive ---------- */
 @media(max-width:1020px){
@@ -321,3 +321,28 @@ footer.site .contact li{display:flex;gap:10px;align-items:flex-start}footer.site
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}}
 @media print{.topbar,header.site,footer.site,.taskbar,.wa-float,.bg-anim,.cookiebar{display:none}.prose{box-shadow:none;border:0}}
+
+/* ---------- v2: modes, sign-in, account ---------- */
+.ic .shipb{animation:ibounce 2.2s ease-in-out infinite}.ic .wavy{animation:iwavy 1.6s ease-in-out infinite alternate}@keyframes iwavy{to{transform:translateX(-6px)}}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.mode{display:flex;gap:18px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow);text-decoration:none;color:inherit;transition:.3s}
+.mode:hover{transform:translateY(-6px) scale(1.03);box-shadow:var(--shadow-lg);color:inherit}
+.mode .ic{width:84px;height:84px;flex:none}.mode h3{margin:0 0 4px}.mode p{margin:0;color:var(--muted);font-size:.95rem}
+.mode.air{background:linear-gradient(135deg,#eef4ff,#fff)}.mode.road{background:linear-gradient(135deg,#fff3e4,#fff)}.mode.sea{background:linear-gradient(135deg,#e3f8f4,#fff)}
+.mode.air .ic{--i1:#1596e6;--i2:#ff3d81;--i3:#e3f4ff}.mode.road .ic{--i1:#ff7a00;--i2:#6c4dff;--i3:#fff1e0}.mode.sea .ic{--i1:#00a58e;--i2:#ff3d81;--i3:#e0f8f4}
+.modehead{display:flex;align-items:center;gap:14px;margin:46px 0 18px;scroll-margin-top:100px}.modehead .ic{width:52px;height:52px}.modehead h2{margin:0}
+.authslot{display:flex;align-items:center}
+.acct{position:relative}.avatar{display:flex;gap:8px;align-items:center;border:2px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px 4px 4px;font:inherit;font-weight:700;cursor:pointer;color:var(--ink)}
+.avatar img,.avatar .ph{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--soft)}.avatar .ph{display:grid;place-items:center}.avatar .ph .ic{width:22px;height:22px}
+.menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);min-width:210px;padding:8px;display:none;z-index:90}.menu.open{display:block}
+.menu a,.menu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:0;background:none;font:inherit;font-weight:600;color:var(--ink);text-decoration:none;cursor:pointer}.menu a:hover,.menu button:hover{background:var(--soft);color:var(--p1)}
+.menu small{display:block;padding:6px 12px;color:var(--muted)}
+dialog.signin{border:0;border-radius:24px;padding:28px;max-width:380px;width:92%;box-shadow:var(--shadow-lg);text-align:center}
+dialog.signin::backdrop{background:rgba(27,31,59,.55);backdrop-filter:blur(3px)}
+dialog.signin .ic{width:84px;height:84px}dialog.signin .gbtn{display:flex;justify-content:center;min-height:46px;margin:18px 0 10px}
+dialog.signin .x{position:absolute;right:12px;top:12px;border:0;background:var(--soft);width:36px;height:36px;border-radius:50%;cursor:pointer;color:var(--ink)}
+.bk{width:100%;border-collapse:collapse;font-size:.93rem}.bk th,.bk td{padding:10px;border-bottom:1px solid var(--line);text-align:left}.bk th{background:var(--soft)}
+table.cmp{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);font-size:.94rem}table.cmp th,table.cmp td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.cmp th{background:var(--soft)}
+.cmpwrap{overflow-x:auto}
+@media(max-width:1020px){.modes{grid-template-columns:1fr}}
+@media(max-width:860px){.authslot{padding:6px 0}.menu{position:static;box-shadow:none;margin-top:6px}}

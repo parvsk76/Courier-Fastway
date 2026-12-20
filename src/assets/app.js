@@ -1,6 +1,7 @@
 import { quote, isPin, pinState, isGstin, gstinState, formatINR, zoneFor } from "./pricing.js";
 
 const S = window.SSC || {};
+document.documentElement.setAttribute("data-ready", "1");
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const store = {
@@ -74,6 +75,64 @@ function toast(msg) {
     document.head.append(s); window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); }; gtag("js", new Date()); gtag("config", S.ga4);
   }
+})();
+
+/* ------------------------------------------------------------ Google sign-in */
+const authReady = (async function auth() {
+  const slot = $("#authslot");
+  if (!S.apiOn || !S.gid) { if (slot) slot.remove(); return null; }
+  let me = null;
+  try { me = (await (await fetch(S.api + "/api/me", { credentials: "include" })).json()).user; } catch { /* offline */ }
+  window.SSC_USER = me;
+  const apiPost = (p, b) => fetch(S.api + p, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(b || {}) }).then((r) => r.json());
+  let gsiLoaded = null;
+  const loadGsi = () => gsiLoaded ||= new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true; sc.onload = res; sc.onerror = rej; document.head.append(sc); });
+  async function openSignin() {
+    let d = $("dialog.signin");
+    if (!d) {
+      d = document.createElement("dialog"); d.className = "signin"; d.setAttribute("aria-label", "Sign in");
+      d.innerHTML = `<button class="x" type="button" aria-label="Close">&times;</button><svg class="ic" viewBox="0 0 64 64"><circle class="a" cx="32" cy="22" r="12"/><path class="b" d="M8 58c2-14 12-20 24-20s22 6 24 20z"/></svg>
+        <h2 style="font-size:1.4rem">Sign in to ${esc(S.biz)}</h2><p style="color:var(--muted)">Use your Google account to see your bookings and autofill your details. No password needed.</p><div class="gbtn" id="gbtn"></div>
+        <p class="hint">Sign-in is optional - you can always book as a guest. By continuing you agree to our <a href="${url("/policies/terms-and-conditions/")}">Terms</a> and <a href="${url("/policies/privacy-policy/")}">Privacy Policy</a>.</p><div class="err" id="gerr"></div>`;
+      document.body.append(d); $(".x", d).onclick = () => d.close();
+    }
+    d.showModal();
+    try {
+      await loadGsi();
+      google.accounts.id.initialize({ client_id: S.gid, ux_mode: "popup", auto_select: false, callback: async (resp) => {
+        const j = await apiPost("/api/auth/google", { credential: resp.credential });
+        if (j.ok) location.reload(); else $("#gerr").textContent = j.error || "Sign-in failed";
+      } });
+      google.accounts.id.renderButton($("#gbtn", d), { theme: "outline", size: "large", text: "continue_with", shape: "pill", width: 280, logo_alignment: "left" });
+    } catch { $("#gerr").textContent = "Could not load Google sign-in. Check your connection or any content blocker."; }
+  }
+  if (slot) {
+    if (me) {
+      const first = esc((me.name || me.email).split(" ")[0]);
+      slot.innerHTML = `<div class="acct"><button class="avatar" type="button" aria-haspopup="true" aria-expanded="false">${me.picture ? `<img src="${esc(me.picture)}" alt="" referrerpolicy="no-referrer" width="34" height="34">` : '<span class="ph"><svg class="ic" viewBox="0 0 64 64"><circle class="a" cx="32" cy="22" r="12"/><path class="b" d="M8 58c2-14 12-20 24-20s22 6 24 20z"/></svg></span>'}<span>${first}</span></button>
+        <div class="menu" role="menu"><small>${esc(me.email)}</small><a href="${url("/account/")}" role="menuitem">My bookings</a><a href="${url("/book/")}" role="menuitem">New booking</a><button type="button" id="signout" role="menuitem">Sign out</button></div></div>`;
+      const b = $(".avatar", slot), m = $(".menu", slot);
+      b.onclick = (e) => { e.stopPropagation(); const o = m.classList.toggle("open"); b.setAttribute("aria-expanded", o); };
+      document.addEventListener("click", () => m.classList.remove("open"));
+      $("#signout").onclick = async () => { await apiPost("/api/logout"); location.href = url("/"); };
+    } else {
+      slot.innerHTML = '<button class="btn ghost sm" type="button" id="signin">Sign in</button>';
+      $("#signin").onclick = openSignin;
+    }
+  }
+  // account page
+  const acc = $("#acc");
+  if (acc) {
+    if (!me) { acc.innerHTML = '<h2>Please sign in</h2><p>Sign in with Google to see your bookings.</p><button class="btn primary" type="button" id="signin2">Sign in with Google</button>'; $("#signin2").onclick = openSignin; }
+    else {
+      acc.innerHTML = `<h2>Hello, ${esc(me.name || me.email)}</h2><p>${esc(me.email)}</p><h2>Your bookings</h2><div id="bkl">Loading&hellip;</div>`;
+      try {
+        const j = await (await fetch(S.api + "/api/my-bookings", { credentials: "include" })).json();
+        $("#bkl").innerHTML = j.bookings?.length ? `<div class="cmpwrap"><table class="bk"><thead><tr><th>Ref</th><th>Service</th><th>Route</th><th>Pickup</th><th>Amount</th><th>Status / AWB</th></tr></thead><tbody>${j.bookings.map((b) => `<tr><td>${esc(b.ref)}</td><td>${esc(b.service)}</td><td>${esc(b.from)} &rarr; ${esc(b.to)}</td><td>${esc(b.pickupDate)}</td><td>${formatINR(b.total || 0)}</td><td>${esc(b.status === "paid" ? "Paid" : "Awaiting payment")}${b.awb ? " &middot; " + esc(b.awb) : ""}</td></tr>`).join("")}</tbody></table></div>` : "<p>No bookings yet. <a href=\"" + url("/book/") + "\">Book your first courier</a>.</p>";
+      } catch { $("#bkl").textContent = "Could not load bookings right now."; }
+    }
+  }
+  return me;
 })();
 
 /* ------------------------------------------------------------ helpers */
@@ -162,7 +221,7 @@ async function lookupPin(pin, out) {
     e.preventDefault();
     const awb = f.awb.value.replace(/\s+/g, "");
     if (!/^[A-Za-z0-9]{8,20}$/.test(awb)) { out.innerHTML = '<div class="notice bad">Please enter a valid waybill (AWB) number - 8 to 20 letters/digits.</div>'; return; }
-    if (S.api) {
+    if (S.apiOn) {
       out.innerHTML = '<div class="notice info">Fetching latest status&hellip;</div>';
       try {
         const r = await fetch(S.api + "/api/track?awb=" + encodeURIComponent(awb));
@@ -189,7 +248,7 @@ async function lookupPin(pin, out) {
     const d = readFields(f, ["name", "phone", "email", "topic", "msg"]);
     if (!d.name || !d.phone || !d.msg) { toast("Please fill name, phone and message"); return; }
     const text = `Hello ${S.biz}, I am ${d.name} (${d.phone}${d.email ? ", " + d.email : ""}).\nTopic: ${d.topic}\n${d.msg}`;
-    if (S.api) {
+    if (S.apiOn) {
       try {
         const r = await fetch(S.api + "/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(d) });
         if ((await r.json()).ok) { f.reset(); toast("Thank you - we will call you back soon."); return; }
@@ -202,12 +261,15 @@ async function lookupPin(pin, out) {
 /* ------------------------------------------------------------ booking */
 (async function booking() {
   const f = $("#book"); if (!f) return;
+  await authReady;
   const R = await rates(); populateServices(f.svc, R);
   const p = new URLSearchParams(location.search);
   if (p.get("svc")) f.svc.value = p.get("svc");
   if (p.get("from")) f.fromPin.value = p.get("from");
   if (p.get("to")) f.toPin.value = p.get("to");
   if (p.get("w")) f.weight.value = p.get("w");
+  const me = window.SSC_USER;
+  if (me) { if (!f.sName.value) f.sName.value = me.name || ""; if (!f.sEmail.value) f.sEmail.value = me.email || ""; }
   const saved = store.get("ssc_sender");
   if (saved) Object.entries(saved).forEach(([k, v]) => { if (f.elements[k] && !f.elements[k].value) f.elements[k].value = v; });
   const d = new Date(); d.setHours(d.getHours() + 5.5 * 0); f.pickupDate.min = d.toISOString().slice(0, 10);
@@ -295,7 +357,7 @@ async function lookupPin(pin, out) {
     $("#review").innerHTML = `<div class="grid g2"><div class="box"><h4>Pickup from</h4><p>${esc(pl.sender.name)}<br>${esc(pl.sender.address)}<br>PIN ${esc(pl.fromPin)} &middot; ${esc(q.fromState)}<br>${esc(pl.sender.phone)}</p></div>
       <div class="box"><h4>Deliver to</h4><p>${esc(pl.receiver.name)}<br>${esc(pl.receiver.address)}<br>PIN ${esc(pl.toPin)} &middot; ${esc(q.toState)}<br>${esc(pl.receiver.phone)}</p></div></div>
       <p><b>${esc(q.serviceLabel)}</b> &middot; ${q.chargeableKg} kg &middot; pickup ${esc(pl.pickupDate)}, ${esc(pl.slot)}</p>${breakdownHTML(q)}`;
-    const online = !!(S.api && S.rzp);
+    const online = !!(S.apiOn && S.rzp);
     $("#payBtn").style.display = online ? "" : "none";
     $("#waBtn").style.display = online ? "none" : "";
     $("#modeNote").innerHTML = online

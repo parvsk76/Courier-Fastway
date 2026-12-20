@@ -1,19 +1,60 @@
-// Shri Shyam Courier - Cloudflare Worker (free tier is enough to start).
+// Fastway Courier - backend (runs as Cloudflare Pages Functions, same domain as the site, free tier is enough to start).
 // Endpoints: POST /api/order  POST /api/verify  POST /api/razorpay-webhook  POST /api/contact  GET /api/track
-// Secrets/vars are set with `wrangler secret put NAME` - see SETUP.md. Nothing secret lives in the website.
+//            POST /api/auth/google  GET /api/me  POST /api/logout  GET /api/my-bookings
+// Secrets are set in Cloudflare Pages > Settings > Variables and Secrets - see SETUP.md. Nothing secret lives in the website.
 import { quote, isPin } from "./pricing.js";
 import RATES from "./rates.json";
 
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", ...h } });
 const enc = new TextEncoder();
 
+const allowedOrigins = (env, req) => [new URL(req.url).origin, ...(env.ALLOWED_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean)];
 function cors(env, req) {
+  // API is same-origin with the site. We only echo CORS headers for explicitly allowed extra origins.
   const origin = req.headers.get("origin") || "";
-  const allowed = (env.ALLOWED_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
-  const ok = allowed.length === 0 || allowed.includes(origin);
-  return { "access-control-allow-origin": ok ? origin || "*" : allowed[0], "access-control-allow-methods": "GET,POST,OPTIONS",
-    "access-control-allow-headers": "content-type", vary: "origin" };
+  const h = { vary: "origin", "cache-control": "no-store" };
+  if (origin && allowedOrigins(env, req).includes(origin)) Object.assign(h, { "access-control-allow-origin": origin, "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type" });
+  return h;
 }
+// CSRF guard for cookie-authenticated state changes: browsers always send Origin on cross-site POSTs.
+const originOk = (env, req) => { const o = req.headers.get("origin"); return !o || allowedOrigins(env, req).includes(o); };
+
+// ---------------------------------------------------------------- Google sign-in + sessions
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64uDec = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+const jsonDec = (s) => JSON.parse(new TextDecoder().decode(b64uDec(s)));
+
+/** Verifies a Google ID token (RS256) exactly as Google documents: signature via Google's public keys, iss, aud, exp, email_verified. */
+export async function verifyGoogleIdToken(token, clientId, getJwks, nowSec = Math.floor(Date.now() / 1000)) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) throw new Error("bad token");
+  const header = jsonDec(parts[0]), p = jsonDec(parts[1]);
+  if (header.alg !== "RS256") throw new Error("bad alg");
+  const jwk = ((await getJwks()).keys || []).find((k) => k.kid === header.kid);
+  if (!jwk) throw new Error("unknown key");
+  const key = await crypto.subtle.importKey("jwk", { ...jwk, ext: true }, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64uDec(parts[2]), enc.encode(parts[0] + "." + parts[1]));
+  if (!ok) throw new Error("bad signature");
+  if (!["accounts.google.com", "https://accounts.google.com"].includes(p.iss)) throw new Error("bad issuer");
+  if (!clientId || p.aud !== clientId) throw new Error("bad audience");
+  if (!(p.exp > nowSec)) throw new Error("expired");
+  if (p.email_verified !== true && p.email_verified !== "true") throw new Error("email not verified");
+  return { sub: p.sub, email: String(p.email).toLowerCase(), name: p.name || "", picture: p.picture || "" };
+}
+const googleJwks = async () => (await fetch("https://www.googleapis.com/oauth2/v3/certs", { cf: { cacheTtl: 3600, cacheEverything: true } })).json();
+
+async function signSession(env, user) {
+  const payload = b64u(enc.encode(JSON.stringify({ ...user, exp: Date.now() + 30 * 86400000 })));
+  return payload + "." + (await hmacHex(env.SESSION_SECRET, payload));
+}
+async function getSession(env, req) {
+  const m = (req.headers.get("cookie") || "").match(/(?:^|;\s*)ssc_sess=([^;]+)/);
+  if (!m || !env.SESSION_SECRET) return null;
+  const [payload, sig] = m[1].split(".");
+  if (!payload || !sig || !safeEq(await hmacHex(env.SESSION_SECRET, payload), sig)) return null;
+  try { const u = jsonDec(payload); return u.exp > Date.now() ? u : null; } catch { return null; }
+}
+const cookie = (val, maxAge, req) => `ssc_sess=${val}; Path=/; HttpOnly; ${new URL(req.url).protocol === "https:" ? "Secure; " : ""}SameSite=Lax; Max-Age=${maxAge}`;
 async function hmacHex(secret, msg) {
   const k = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", k, enc.encode(msg));
@@ -104,13 +145,18 @@ async function createOrder(env, req) {
     body: JSON.stringify({ amount: q.total, currency: "INR", receipt: ref, notes: { ref, service: d.service, route: `${d.fromPin}-${d.toPin}` } }) });
   const o = await r.json();
   if (!o.id) return { ok: false, error: "Payment gateway error. Please try again." };
+  const sess = await getSession(env, req);
   const rec = {
-    ref, orderId: o.id, status: "created", q, service: d.service, fromPin: d.fromPin, toPin: d.toPin, contentType: clean(d.contentType, 40), declared: Number(d.declared) || 0,
+    userEmail: sess?.email || null, ref, orderId: o.id, status: "created", q, service: d.service, fromPin: d.fromPin, toPin: d.toPin, contentType: clean(d.contentType, 40), declared: Number(d.declared) || 0,
     insurance: !!d.insurance, ewayBill: clean(d.ewayBill, 12), ewayBillLater: !!d.ewayBillLater, pickupDate: clean(d.pickupDate, 10), slot: clean(d.slot, 40), notes: clean(d.notes),
     sender: Object.fromEntries(Object.entries(d.sender).map(([k, v]) => [k, clean(v)])), receiver: Object.fromEntries(Object.entries(d.receiver).map(([k, v]) => [k, clean(v)])), created: new Date().toISOString(),
   };
   await env.BOOKINGS.put(ref, JSON.stringify(rec), { expirationTtl: 60 * 60 * 24 * 90 });
   await env.BOOKINGS.put("order:" + o.id, ref, { expirationTtl: 60 * 60 * 24 * 90 });
+  if (sess?.email) {
+    const k = "user:" + sess.email; const list = JSON.parse((await env.BOOKINGS.get(k)) || "[]");
+    await env.BOOKINGS.put(k, JSON.stringify([ref, ...list].slice(0, 100)));
+  }
   return { ok: true, ref, orderId: o.id, amount: q.total, key: env.RAZORPAY_KEY_ID };
 }
 
@@ -157,7 +203,24 @@ export default {
     const h = cors(env, req);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
     const url = new URL(req.url);
+    if (req.method === "POST" && url.pathname !== "/api/razorpay-webhook" && !originOk(env, req)) return json({ ok: false, error: "Bad origin" }, 403, h);
     try {
+      if (url.pathname === "/api/auth/google" && req.method === "POST") {
+        const { credential } = await req.json();
+        if (!env.GOOGLE_CLIENT_ID || !env.SESSION_SECRET) return json({ ok: false, error: "Sign-in not configured" }, 503, h);
+        let u; try { u = await verifyGoogleIdToken(credential, env.GOOGLE_CLIENT_ID, googleJwks); } catch (e) { return json({ ok: false, error: "Google sign-in could not be verified" }, 401, h); }
+        const val = await signSession(env, { email: u.email, name: u.name, picture: u.picture, sub: u.sub });
+        return json({ ok: true, user: { email: u.email, name: u.name, picture: u.picture } }, 200, { ...h, "set-cookie": cookie(val, 30 * 86400, req) });
+      }
+      if (url.pathname === "/api/me" && req.method === "GET") { const u = await getSession(env, req); return json({ ok: true, user: u ? { email: u.email, name: u.name, picture: u.picture } : null }, 200, h); }
+      if (url.pathname === "/api/logout" && req.method === "POST") return json({ ok: true }, 200, { ...h, "set-cookie": cookie("", 0, req) });
+      if (url.pathname === "/api/my-bookings" && req.method === "GET") {
+        const u = await getSession(env, req); if (!u) return json({ ok: false, error: "Not signed in" }, 401, h);
+        const refs = JSON.parse((await env.BOOKINGS.get("user:" + u.email)) || "[]").slice(0, 50);
+        const rows = (await Promise.all(refs.map((r) => env.BOOKINGS.get(r)))).filter(Boolean).map((x) => JSON.parse(x)).map((b) => ({
+          ref: b.ref, status: b.status, service: b.q?.serviceLabel, from: b.fromPin, to: b.toPin, total: b.q?.total, pickupDate: b.pickupDate, awb: b.awb || null, created: b.created }));
+        return json({ ok: true, bookings: rows }, 200, h);
+      }
       if (url.pathname === "/api/razorpay-webhook" && req.method === "POST") return webhook(env, req);
       if (url.pathname === "/api/order" && req.method === "POST") return json(await createOrder(env, req), 200, h);
       if (url.pathname === "/api/verify" && req.method === "POST") return json(await verify(env, req), 200, h);
