@@ -16,8 +16,8 @@ BIZ = {
     "phone_raw": "917988701257",             # digits only, with country code (WhatsApp / tel links)
     "phone2": "+91 81683 48266",
     "phone2_raw": "918168348266",
-    "email": "parvsk76@gmail.com",           # PUBLIC support e-mail shown on the site
-    "grievance_email": "vijayhansi850@gmail.com",   # Grievance Officer e-mail (shown in the Grievance policy)
+    "email": "vijayhansi850@gmail.com",           # PUBLIC support e-mail shown on the site
+    "grievance_email": "parvsk76@gmail.com",   # Grievance Officer e-mail (shown in the Grievance policy)
     "address": "Shop 03, Amar Market, Kali Devi Mandir Road, Near Bhale Ram Hospital, Hansi, Haryana 125033",
     "street": "Shop 03, Amar Market, Kali Devi Mandir Road, Near Bhale Ram Hospital",
     "city": "Hansi",
@@ -42,10 +42,10 @@ BASE_PATH = ""                                # keep empty on a (sub)domain root
 
 # ---------------------------------------------------------------- backend (Cloudflare Pages worker + D1 database)
 # Set True AFTER you finish the backend steps in SETUP.md (D1 binding + secrets).
-BACKEND_ENABLED = False
+BACKEND_ENABLED = True
 API_BASE = ""                                 # leave empty: the API is on the same domain (/api/...)
-GOOGLE_CLIENT_ID = ""       # Google OAuth Web client ID (public) - needed for sign-in AND the admin login
-RAZORPAY_KEY_ID = ""        # PUBLIC key id only (rzp_test_... / rzp_live_...). Never put the secret here.
+GOOGLE_CLIENT_ID = "273213293792-c1rr384bo3tgg6ve1iknrbe71a6a3ggk.apps.googleusercontent.com"       # Google OAuth Web client ID (public) - needed for sign-in AND the admin login
+RAZORPAY_KEY_ID = "rzp_test_U8JicOlYqqIj8k"        # PUBLIC key id only (rzp_test_... / rzp_live_...). Never put the secret here.
 TURNSTILE_SITE_KEY = ""     # optional Cloudflare Turnstile (free anti-spam) site key
 
 # ---------------------------------------------------------------- SEO / Search Console
