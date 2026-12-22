@@ -6,7 +6,7 @@ GUIDES_C = [
         "category": "How-To",
         "date": "2026-12-10",
         "read_min": 6,
-        "body": """<p>Choosing how to send a consignment is often harder than choosing what to send. The same parcel can travel by air, by road or by ship, and each mode trades speed against cost, size and flexibility. This guide compares the three in plain terms so you can pick the mode that suits your goods, your deadline and your budget. {{BIZ}} is an independent third-party booking partner of Blue Dart and books shipments by air, by road and by ship; sea freight is arranged through partner freight forwarders and shipping lines and is not a Blue Dart product.</p>
+        "body": """<p>Choosing how to send a consignment is often harder than choosing what to send. The same parcel can travel by air, by road or by ship, and each mode trades speed against cost, size and flexibility. This guide compares the three in plain terms so you can pick the mode that suits your goods, your deadline and your budget. {{BIZ}} is an independent third-party aggregator that lets you compare couriers and books shipments by air, by road and by ship; sea freight is arranged through partner freight forwarders and shipping lines and is separate from the express parcel services of the carriers on our platform.</p>
 
 <h2>The three modes in one minute</h2>
 <p><strong>By air</strong> is the fastest option. Shipments move on flights, usually with pickup and delivery at the doorstep, and tracking is typically detailed. It suits urgent, light and high-value goods.</p>
@@ -73,7 +73,7 @@ GUIDES_C = [
         "category": "How-To",
         "date": "2026-12-13",
         "read_min": 6,
-        "body": """<p>Blue Dart offers a long list of services, and the names can be confusing when you only want to send a parcel. This guide explains each service in everyday language and shows how to choose between them. {{BIZ}} is an independent third-party booking partner of Blue Dart. Blue Dart is a trademark of Blue Dart Express Ltd, and we are not Blue Dart. We book these services on your behalf, but availability depends on the pin code, the route and the shipment, and some services are offered only to select pin codes or on approved accounts.</p>
+        "body": """<p>Blue Dart offers a long list of services, and the names can be confusing when you only want to send a parcel. This guide explains each service in everyday language and shows how to choose between them. {{BIZ}} is an independent third-party courier aggregator and is not owned by or affiliated with Blue Dart or any other carrier; carrier names and marks belong to their owners. This guide covers one carrier, Blue Dart, which is among the carriers you can select on our platform depending on availability. Where you choose it, we book these services on your behalf, but availability depends on the pin code, the route and the shipment, and some services are offered only to select pin codes or on approved accounts.</p>
 
 <h2>Time-critical services for parcels and documents</h2>
 <p><strong>Domestic Priority</strong> is the time-critical domestic express service. It includes tracking, and pickup can be arranged on request. It is the usual choice for urgent parcels and business documents within India. See our <a href="/services/domestic-express/">domestic express page</a>.</p>
@@ -121,7 +121,7 @@ GUIDES_C = [
         "category": "International",
         "date": "2026-12-16",
         "read_min": 7,
-        "body": """<p>Shipping by sea can cut the cost of moving large or heavy cargo overseas, but it comes with its own vocabulary, documents and charges. This beginner's guide walks through the basics for exporters and individuals sending goods from India. {{BIZ}} arranges sea freight through partner freight forwarders and shipping lines; it is not a Blue Dart product. Rules and charges change, so confirm every detail with your forwarder, customs and the Directorate General of Foreign Trade (DGFT) before you commit.</p>
+        "body": """<p>Shipping by sea can cut the cost of moving large or heavy cargo overseas, but it comes with its own vocabulary, documents and charges. This beginner's guide walks through the basics for exporters and individuals sending goods from India. {{BIZ}} arranges sea freight through partner freight forwarders and shipping lines; it is separate from the express parcel services of the carriers on our platform. Rules and charges change, so confirm every detail with your forwarder, customs and the Directorate General of Foreign Trade (DGFT) before you commit.</p>
 
 <h2>FCL, LCL, containers and transit time</h2>
 <p><strong>FCL (full container load)</strong> means you use a whole container for your cargo alone. It suits large consignments, and the goods stay sealed from loading to destination. <strong>LCL (less than container load)</strong> means your cargo shares a container with other shippers' goods. It suits smaller volumes, but it involves more handling at consolidation and deconsolidation points, which can add time and slightly more risk of damage.</p>

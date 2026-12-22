@@ -9,125 +9,597 @@
  "max_declared_value": 200000,
  "services": {
   "domestic-express": {
-   "label": "Domestic Express",
+   "courier": "bluedart",
+   "courier_name": "Blue Dart",
+   "label": "Blue Dart Express (Air)",
+   "mode": "air",
    "icon": "plane",
    "divisor": 5000,
    "min_weight": 0.5,
    "max_weight": 30,
-   "eta": "1-4 working days (route dependent)",
+   "eta": "1-4 working days",
+   "eta_days": 3,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
    "zones": {
     "city": [
-     70,
-     35
+     86,
+     42
     ],
     "state": [
-     90,
-     50
+     110,
+     53
     ],
     "metro": [
-     110,
-     65
+     137,
+     68
     ],
     "national": [
-     140,
-     85
+     167,
+     84
     ],
     "special": [
-     200,
-     130
+     266,
+     152
     ]
    }
   },
   "surface-cargo": {
-   "label": "Surface & Ground",
+   "courier": "bluedart",
+   "courier_name": "Blue Dart",
+   "label": "Blue Dart Surface",
+   "mode": "surface",
    "icon": "truck",
    "divisor": 4000,
    "min_weight": 2,
    "max_weight": 70,
-   "eta": "3-8 working days (route dependent)",
+   "eta": "3-8 working days",
+   "eta_days": 6,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
    "zones": {
     "city": [
-     55,
-     25
+     50,
+     24
     ],
     "state": [
-     65,
-     30
+     64,
+     31
     ],
     "metro": [
-     75,
-     38
+     79,
+     40
     ],
     "national": [
-     90,
-     45
+     97,
+     48
     ],
     "special": [
-     150,
-     80
+     154,
+     88
     ]
    }
   },
   "time-definite": {
-   "label": "Time-Definite",
+   "courier": "bluedart",
+   "courier_name": "Blue Dart",
+   "label": "Blue Dart Time-Definite",
+   "mode": "air",
    "icon": "clock",
    "divisor": 5000,
    "min_weight": 0.5,
    "max_weight": 30,
    "eta": "Defined delivery time on select routes",
+   "eta_days": 2,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
    "zones": {
     "city": [
-     95,
-     50
+     112,
+     55
     ],
     "state": [
-     120,
+     145,
      70
     ],
     "metro": [
-     150,
+     180,
      90
     ],
     "national": [
-     190,
-     115
+     220,
+     110
     ],
     "special": [
-     260,
-     170
+     350,
+     200
     ]
    }
   },
   "document-courier": {
-   "label": "Document Courier",
+   "courier": "bluedart",
+   "courier_name": "Blue Dart",
+   "label": "Blue Dart Document",
+   "mode": "air",
    "icon": "document",
    "divisor": 5000,
    "min_weight": 0.5,
    "max_weight": 2,
-   "eta": "1-4 working days (route dependent)",
+   "eta": "1-4 working days",
+   "eta_days": 3,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
    "zones": {
     "city": [
-     45,
+     58,
+     29
+    ],
+    "state": [
+     75,
+     36
+    ],
+    "metro": [
+     94,
+     47
+    ],
+    "national": [
+     114,
+     57
+    ],
+    "special": [
+     182,
+     104
+    ]
+   }
+  },
+  "delhivery-surface": {
+   "courier": "delhivery",
+   "courier_name": "Delhivery",
+   "label": "Delhivery Surface",
+   "mode": "surface",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 50,
+   "eta": "3-7 working days",
+   "eta_days": 5,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     38,
+     19
+    ],
+    "state": [
+     49,
+     24
+    ],
+    "metro": [
+     61,
+     31
+    ],
+    "national": [
+     75,
+     37
+    ],
+    "special": [
+     119,
+     68
+    ]
+   }
+  },
+  "delhivery-express": {
+   "courier": "delhivery",
+   "courier_name": "Delhivery",
+   "label": "Delhivery Express",
+   "mode": "air",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 30,
+   "eta": "2-5 working days",
+   "eta_days": 3,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     54,
+     26
+    ],
+    "state": [
+     70,
+     34
+    ],
+    "metro": [
+     86,
+     43
+    ],
+    "national": [
+     106,
+     53
+    ],
+    "special": [
+     168,
+     96
+    ]
+   }
+  },
+  "xpressbees-surface": {
+   "courier": "xpressbees",
+   "courier_name": "Xpressbees",
+   "label": "Xpressbees Surface",
+   "mode": "surface",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 30,
+   "eta": "3-7 working days",
+   "eta_days": 5,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     36,
+     18
+    ],
+    "state": [
+     46,
+     22
+    ],
+    "metro": [
+     58,
+     29
+    ],
+    "national": [
+     70,
+     35
+    ],
+    "special": [
+     112,
+     64
+    ]
+   }
+  },
+  "xpressbees-air": {
+   "courier": "xpressbees",
+   "courier_name": "Xpressbees",
+   "label": "Xpressbees Air",
+   "mode": "air",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 30,
+   "eta": "2-4 working days",
+   "eta_days": 3,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     52,
      25
     ],
     "state": [
-     60,
+     67,
+     32
+    ],
+    "metro": [
+     83,
+     41
+    ],
+    "national": [
+     101,
+     51
+    ],
+    "special": [
+     161,
+     92
+    ]
+   }
+  },
+  "dtdc-air": {
+   "courier": "dtdc",
+   "courier_name": "DTDC",
+   "label": "DTDC Air",
+   "mode": "air",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 30,
+   "eta": "2-5 working days",
+   "eta_days": 3,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     56,
+     28
+    ],
+    "state": [
+     72,
      35
     ],
     "metro": [
-     75,
+     90,
      45
     ],
     "national": [
-     95,
-     60
+     110,
+     55
     ],
     "special": [
-     150,
+     175,
      100
+    ]
+   }
+  },
+  "dtdc-surface": {
+   "courier": "dtdc",
+   "courier_name": "DTDC",
+   "label": "DTDC Surface",
+   "mode": "surface",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 50,
+   "eta": "3-8 working days",
+   "eta_days": 5,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     40,
+     20
+    ],
+    "state": [
+     52,
+     25
+    ],
+    "metro": [
+     65,
+     32
+    ],
+    "national": [
+     79,
+     40
+    ],
+    "special": [
+     126,
+     72
+    ]
+   }
+  },
+  "ecom-surface": {
+   "courier": "ecom",
+   "courier_name": "Ecom Express",
+   "label": "Ecom Express Surface",
+   "mode": "surface",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 25,
+   "eta": "3-7 working days",
+   "eta_days": 5,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     38,
+     19
+    ],
+    "state": [
+     49,
+     24
+    ],
+    "metro": [
+     61,
+     31
+    ],
+    "national": [
+     75,
+     37
+    ],
+    "special": [
+     119,
+     68
+    ]
+   }
+  },
+  "shadowfax-surface": {
+   "courier": "shadowfax",
+   "courier_name": "Shadowfax",
+   "label": "Shadowfax Surface",
+   "mode": "surface",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 20,
+   "eta": "3-7 working days",
+   "eta_days": 5,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     37,
+     18
+    ],
+    "state": [
+     48,
+     23
+    ],
+    "metro": [
+     59,
+     30
+    ],
+    "national": [
+     72,
+     36
+    ],
+    "special": [
+     115,
+     66
+    ]
+   }
+  },
+  "ekart-surface": {
+   "courier": "ekart",
+   "courier_name": "Ekart",
+   "label": "Ekart Surface",
+   "mode": "surface",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 25,
+   "eta": "3-7 working days",
+   "eta_days": 5,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     36,
+     18
+    ],
+    "state": [
+     46,
+     22
+    ],
+    "metro": [
+     58,
+     29
+    ],
+    "national": [
+     70,
+     35
+    ],
+    "special": [
+     112,
+     64
+    ]
+   }
+  },
+  "amazon-surface": {
+   "courier": "amazon",
+   "courier_name": "Amazon Shipping",
+   "label": "Amazon Shipping Surface",
+   "mode": "surface",
+   "icon": "truck",
+   "divisor": 5000,
+   "min_weight": 0.5,
+   "max_weight": 25,
+   "eta": "3-7 working days",
+   "eta_days": 5,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     40,
+     19
+    ],
+    "state": [
+     51,
+     25
+    ],
+    "metro": [
+     63,
+     32
+    ],
+    "national": [
+     77,
+     39
+    ],
+    "special": [
+     123,
+     70
+    ]
+   }
+  },
+  "indiapost-speed": {
+   "courier": "indiapost",
+   "courier_name": "India Post (Speed Post)",
+   "label": "Speed Post",
+   "mode": "surface",
+   "icon": "document",
+   "divisor": 5000,
+   "min_weight": 0.05,
+   "max_weight": 35,
+   "eta": "3-10 working days",
+   "eta_days": 6,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     31,
+     15
+    ],
+    "state": [
+     41,
+     20
+    ],
+    "metro": [
+     50,
+     25
+    ],
+    "national": [
+     62,
+     31
+    ],
+    "special": [
+     98,
+     56
+    ]
+   }
+  },
+  "gati-surface": {
+   "courier": "gati",
+   "courier_name": "Gati",
+   "label": "Gati Surface (heavy)",
+   "mode": "surface",
+   "icon": "pallet",
+   "divisor": 4000,
+   "min_weight": 5,
+   "max_weight": 500,
+   "eta": "4-9 working days",
+   "eta_days": 6,
+   "markup_pct": 10,
+   "active": true,
+   "note": "",
+   "zones": {
+    "city": [
+     29,
+     14
+    ],
+    "state": [
+     38,
+     18
+    ],
+    "metro": [
+     47,
+     23
+    ],
+    "national": [
+     57,
+     29
+    ],
+    "special": [
+     91,
+     52
     ]
    }
   }
  },
- "supplier_state": "Rajasthan"
+ "supplier_state": "Haryana"
 }

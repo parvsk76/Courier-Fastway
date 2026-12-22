@@ -70,7 +70,7 @@ GUIDES_B = [
 </ol>
 <p>Please do not hand a parcel to someone who arrives without a confirmed booking; always match the booking details first.</p>
 
-<p>Ready to send something? <a href="/book/">Book your pickup online</a> in a few minutes, and keep your AWB number handy to follow progress on the <a href="/track/">tracking page</a>. {{BIZ}} is an independent third-party booking partner and is happy to help if you are unsure about any step.</p>""",
+<p>Ready to send something? <a href="/book/">Book your pickup online</a> in a few minutes, and keep your AWB number handy to follow progress on the <a href="/track/">tracking page</a>. {{BIZ}} is an independent third-party courier aggregator, not affiliated with any carrier, and is happy to help if you are unsure about any step.</p>""",
     },
     {
         "slug": "international-courier-from-india-documents-and-customs",
@@ -139,7 +139,7 @@ GUIDES_B = [
         "body": """<p>If you sell on Instagram, WhatsApp, your own website or a marketplace, your courier choices directly shape your profit. A returned parcel costs you the outbound freight, possibly the return freight, and the sale. This guide covers the habits that experienced small sellers in India use to keep shipping costs under control: choosing between COD and prepaid, reducing returns, handling reverse pickups, packing well and keeping tidy records.</p>
 
 <h2>COD versus prepaid: choosing sensibly</h2>
-<p>Cash on delivery (COD) lowers the trust barrier for first-time buyers, which is why many Indian customers prefer it. The courier collects the order value from the buyer and the amount is remitted to you after the delivery, usually following a settlement cycle. The trade-off is that COD orders tend to see more refusals and no-shows than prepaid ones, because the buyer has not committed any money.</p>
+<p>Note that bookings on {{BIZ}} are prepaid only and we do not offer COD, so the freight is always paid online at booking. Cash on delivery (COD) lowers the trust barrier for first-time buyers, which is why many Indian customers prefer it when a courier supports it. The courier collects the order value from the buyer and the amount is remitted to you after the delivery, usually following a settlement cycle. The trade-off is that COD orders tend to see more refusals and no-shows than prepaid ones, because the buyer has not committed any money.</p>
 <ul>
 <li><strong>Prepaid</strong> orders reduce refusals and make cash flow simpler. Offering a small discount for paying online is a common nudge.</li>
 <li><strong>COD</strong> helps conversion but needs more care in verification.</li>
@@ -168,7 +168,7 @@ GUIDES_B = [
 <li>Book the reverse pickup using the buyer&rsquo;s address and phone, and share the AWB with them.</li>
 <li>Inspect the item on arrival and record its condition with photos before processing a refund.</li>
 </ul>
-<p>Reverse pickup availability can depend on the PIN code, so confirm serviceability. You can see how this works on our <a href="/services/ecommerce-cod-reverse/">e-commerce, COD and reverse pickup</a> service page.</p>
+<p>Reverse pickup availability can depend on the PIN code, so confirm serviceability. You can see how this works on our <a href="/services/ecommerce-cod-reverse/">e-commerce and reverse pickup</a> service page.</p>
 
 <h2>Packaging that protects and promotes</h2>
 <p>Good packaging prevents damage claims and makes your brand look professional. Use the right-size box, so there is little empty space, and cushion fragile goods. Tamper-evident tape or a sealed polybag reassures buyers that the parcel was not opened. A branded sticker, thank-you card or coloured tape adds identity at low cost. Avoid oversized boxes: they raise volumetric weight and increase the freight. If you ship the same product repeatedly, test one standard pack by dropping it from waist height before using it for all orders.</p>
@@ -228,7 +228,7 @@ GUIDES_B = [
 <li><strong>Follow up in writing.</strong> If you do not hear back within a reasonable time, send a reminder quoting the same reference.</li>
 <li><strong>Escalate.</strong> If you are not satisfied, use the process described on our <a href="/policies/grievance-redressal/">grievance redressal page</a>, which explains how to take the matter to a higher level.</li>
 </ol>
-<p>Please remember that {{BIZ}} is an independent third-party booking partner, and the shipment is carried under the carrier&rsquo;s own network and conditions. We help you raise and follow the matter with the carrier, but the final claim decision depends on the carrier&rsquo;s investigation and applicable terms.</p>
+<p>Please remember that {{BIZ}} is an independent third-party aggregator, and the shipment is carried by the carrier you selected under its own network and conditions. We help you raise and follow the matter with the carrier and the local pickup partner, but the final claim decision depends on the carrier&rsquo;s investigation and applicable terms.</p>
 
 <h2>What is generally covered and what is not</h2>
 <p>Terms differ, but the following pattern is common across carriers.</p>

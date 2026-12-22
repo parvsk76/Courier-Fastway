@@ -96,7 +96,9 @@ export function quote(rates, input, supplierState) {
 
   const slabs = Math.max(1, Math.ceil(Math.round(chargeable * 1000) / 500));
   const [first, addl] = svc.zones[zone];
-  const freight = rs(first) + rs(addl) * (slabs - 1);
+  // zones hold OUR BUY (cost) rate from the carrier/aggregator; the customer pays cost + markup
+  const freightCost = rs(first) + rs(addl) * (slabs - 1);
+  const freight = Math.round(freightCost * (1 + (Number(svc.markup_pct) || 0) / 100));
   const fuel = Math.round((freight * rates.fuel_percent) / 100);
   const pickup = rs(rates.pickup_fee);
   const insurance = input.insurance && declared > 0
@@ -122,7 +124,10 @@ export function quote(rates, input, supplierState) {
   ];
   if (insurance) lines.push({ label: "Shipment insurance (optional)", paise: insurance });
   return {
-    ok: true, zone, service: input.service, serviceLabel: svc.label, eta: svc.eta,
+    ok: true, zone, service: input.service, serviceLabel: svc.label, eta: svc.eta, etaDays: svc.eta_days || 0,
+    courier: svc.courier, courierName: svc.courier_name || "", mode: svc.mode || "",
+    // internal economics (never shown to customers; stored with the booking for the admin earnings report)
+    costPaise: freightCost + Math.round((freightCost * rates.fuel_percent) / 100), marginPaise: freight - freightCost + (fuel - Math.round((freightCost * rates.fuel_percent) / 100)) + pickup,
     actualKg: actual, volumetricKg: Math.round(volumetric * 100) / 100, chargeableKg: slabs * 0.5,
     lines, taxableAmount: taxable, taxLines, gstTotal: gst, total: taxable + gst,
     placeOfSupply: posState, supplierState, taxType: intra ? "intra" : "inter",
@@ -133,3 +138,24 @@ export function quote(rates, input, supplierState) {
 
 export const formatINR = (paise) =>
   "\u20B9" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const stateCode = (state) => Object.entries(GST_CODES).find(([, s]) => s === state)?.[0] || "";
+
+/** quoteAll(rates, input, supplierState, {mode}) -> every ACTIVE offer that can carry the parcel, cheapest first.
+ *  Returns { offers: [quote...], skipped: [{service,label,reason}] } */
+export function quoteAll(rates, input, supplierState, opts = {}) {
+  const offers = [], skipped = [];
+  for (const [id, s] of Object.entries(rates.services)) {
+    if (s.active === false) continue;
+    if (opts.mode && opts.mode !== "all" && s.mode !== opts.mode) continue;
+    const q = quote(rates, { ...input, service: id }, supplierState);
+    if (q.ok) offers.push(q); else skipped.push({ service: id, label: s.label, reason: q.errors[0] });
+  }
+  offers.sort((a, b) => a.total - b.total);
+  if (offers.length) {
+    offers[0].tag = "Cheapest";
+    const fast = offers.reduce((m, o) => (o.etaDays && (!m || o.etaDays < m.etaDays) ? o : m), null);
+    if (fast && fast !== offers[0]) fast.tag = "Fastest";
+  }
+  return { offers, skipped };
+}

@@ -4,13 +4,15 @@ POLICIES_B = [
         "title": "Refund and Cancellation Policy",
         "description": "How cancellations, refunds, failed or duplicate payments, weight revisions and returned shipments are handled when you book a courier with {{BIZ}}.",
         "updated": "{{UPDATED}}",
-        "body": """<p>This policy explains when you can cancel a booking with {{BIZ}}, when a refund is payable and how it is processed. {{BIZ}} is an independent third-party booking partner of Blue Dart and is not Blue Dart. Because payment is collected online before pickup is scheduled, please read this policy before you book.</p>
+        "body": """<p>This policy explains when you can cancel a booking with {{BIZ}}, when a refund is payable and how it is processed. {{BIZ}} is an independent third-party aggregator and booking platform, not owned by or affiliated with any carrier. Because payment is collected online (prepaid only) before pickup is scheduled, please read this policy before you book.</p>
 
 <h2>Cancellation before pickup</h2>
-<p>You may request cancellation any time before the shipment is picked up by the carrier's pickup executive. If the cancellation is accepted, we refund the amount paid, minus any payment gateway or processing charges that were incurred and cannot be recovered. Where such charges apply, we will tell you the amount before the refund is initiated.</p>
+<p>You may request cancellation any time before the shipment is picked up by the local pickup partner or the carrier's pickup executive. If the cancellation is accepted, we refund the amount paid to the original payment method through Razorpay, minus any payment gateway or processing charges that were incurred and cannot be recovered. Where such charges apply, we will tell you the amount before the refund is initiated.</p>
+<p>If no local pickup partner or carrier is available for your booking, or we have to cancel it for that reason, you receive a full refund.</p>
 <ul>
 <li>Cancellation is confirmed only when we acknowledge it in writing (email or message). A phone request alone is not a confirmation.</li>
 <li>If a waybill (AWB) has already been generated, we will cancel it with the carrier where the carrier permits.</li>
+<li>A credit note is issued for the GST on the refunded amount, against the original tax invoice.</li>
 <li>If the pickup executive has already reached your location or the pickup is marked as done, the booking is treated as picked up.</li>
 </ul>
 
@@ -25,7 +27,7 @@ POLICIES_B = [
 </ul>
 
 <h2>Weight, size and charge revisions</h2>
-<p>Charges are based on the weight and dimensions you declare. If the carrier measures a higher chargeable weight or larger volumetric size, the difference is billed to you. See our <a href="/policies/payment-policy/">Payment Policy</a>. A revision of this kind is not a ground for refund of the amount already paid, and the shipment may be held until the difference is paid.</p>
+<p>Charges are based on the weight and dimensions you declare. If the carrier measures a higher chargeable weight or larger volumetric size (weight reconciliation), the difference is billed to you. See our <a href="/policies/payment-policy/">Payment Policy</a>. A revision of this kind is not a ground for refund of the amount already paid, and the shipment may be held until the difference is paid.</p>
 
 <h2>Undeliverable and returned (RTO) shipments</h2>
 <p>If a shipment cannot be delivered, for example because of a wrong or incomplete address, an unreachable consignee, refusal to accept or a restricted item, it may be returned to the origin (RTO). The freight paid is not refunded, and return charges, if any, are payable by the sender. If the shipment is seized or held by authorities, see our <a href="/policies/liability-claims-and-insurance-policy/">Liability, Claims and Insurance Policy</a>.</p>
@@ -44,9 +46,9 @@ POLICIES_B = [
     {
         "slug": "shipping-and-delivery-policy",
         "title": "Shipping and Delivery Policy",
-        "description": "How {{BIZ}} handles serviceability, pickup, tracking, delivery attempts, address issues, delays and returns for shipments sent via Blue Dart and other carriers.",
+        "description": "How {{BIZ}} handles serviceability, pickup, tracking, delivery attempts, address issues, delays and returns for shipments sent via the carrier you select.",
         "updated": "{{UPDATED}}",
-        "body": """<p>This policy describes how shipments booked through {{BIZ}} are picked up, moved and delivered. {{BIZ}} is an independent third-party booking partner of Blue Dart and is not Blue Dart. Shipments move under the terms of the carrier that handles them, and the timelines on this site are estimates, not guarantees.</p>
+        "body": """<p>This policy describes how shipments booked through {{BIZ}} are picked up, moved and delivered. {{BIZ}} is an independent third-party aggregator and booking platform, not owned by or affiliated with any carrier. Shipments are collected by a local pickup partner and move under the terms of the carrier you select (for example Blue Dart, Delhivery, Xpressbees or DTDC, depending on availability), and the timelines on this site are estimates, not guarantees.</p>
 
 <h2>Serviceability by PIN code</h2>
 <p>Pickup and delivery are possible only for PIN codes served by the carrier. Serviceability can change without notice and some locations may be limited to certain services. Use the <a href="/calculator/">rate calculator</a> or the <a href="/book/">booking page</a> to check whether your origin and destination PIN codes are serviceable. If a PIN code is not serviceable, we will not be able to accept the booking, or we will offer an alternative if one exists.</p>
@@ -54,13 +56,13 @@ POLICIES_B = [
 <h2>Pickup process</h2>
 <ol>
 <li>You book online and pay in full. Pickup is scheduled only after payment is confirmed.</li>
-<li>A pickup executive visits the address given at booking. Pickup windows are indicative and are commonly on the same day or the next working day, depending on the time of booking and the area.</li>
+<li>A local pickup partner (or the carrier's pickup executive) visits the address given at booking and hands the shipment to the carrier. Pickup windows are indicative and are commonly on the same day or the next working day, depending on the time of booking and the area.</li>
 <li>Keep the shipment packed, sealed and ready, along with any documents required. See the <a href="/policies/item-wise-shipping-policy/">item-wise shipping policy</a> and <a href="/policies/prohibited-and-restricted-items/">prohibited and restricted items</a>.</li>
 <li>The executive may check the contents and weight. A shipment that is not packed properly or contains a prohibited item can be refused at pickup.</li>
 </ol>
 
 <h2>After booking: AWB and tracking</h2>
-<p>Each shipment is given an AWB (waybill) number. We share it by email or message once it is generated. You can follow the status on our <a href="/track/">tracking page</a>. Tracking updates depend on carrier scans and may lag behind the actual movement.</p>
+<p>Each shipment is given an AWB (waybill) number issued by the selected carrier. We share it by email or message once it is generated. You can follow the status on our <a href="/track/">tracking page</a>. Tracking updates depend on carrier scans and may lag behind the actual movement.</p>
 
 <h2>Delivery attempts</h2>
 <p>The carrier normally makes delivery attempts at the consignee address. The number of attempts and the gap between them are decided by the carrier. If the consignee is unavailable, the address is locked or the premises are closed, the shipment may be re-attempted, held for a short period or returned.</p>
@@ -69,7 +71,7 @@ POLICIES_B = [
 <p>Please give a complete address with landmark, PIN code and a working mobile number for the consignee. If an address problem is found, tell us as soon as possible. Correction is subject to carrier approval, may not be possible once the shipment is out for delivery, and may attract extra charges.</p>
 
 <h2>Consignee unavailable, refusal and return (RTO)</h2>
-<p>If the consignee cannot be reached, refuses the shipment, or the address cannot be located, the shipment may be returned to the sender (RTO). Return freight and handling charges are payable by the sender. See the <a href="/policies/refund-and-cancellation-policy/">Refund and Cancellation Policy</a>.</p>
+<p>If the consignee cannot be reached, refuses the shipment, or the address cannot be located, the shipment may be returned to the sender (RTO). RTO, return, re-attempt and weight-reconciliation charges may be levied by the carrier and are passed on to the sender. See also our <a href="/policies/courier-partners-and-local-pickup-policy/">Courier Partners &amp; Local Pickup Policy</a> and the <a href="/policies/refund-and-cancellation-policy/">Refund and Cancellation Policy</a>.</p>
 
 <h2>Delays and events beyond our control</h2>
 <p>Delivery times are estimates. Delays can occur due to weather, floods, strikes, road or flight disruption, festivals and peak seasons, local restrictions, regulatory or customs holds, inspection by authorities, or incorrect documentation. {{BIZ}} and the carrier are not responsible for losses arising from such delays, except as set out in the <a href="/policies/liability-claims-and-insurance-policy/">Liability, Claims and Insurance Policy</a>.</p>
@@ -90,7 +92,7 @@ POLICIES_B = [
         "title": "Prohibited and Restricted Items",
         "description": "See which items {{BIZ}} cannot ship, which need conditions or documents, and what happens if a prohibited or restricted item is booked or handed over.",
         "updated": "{{UPDATED}}",
-        "body": """<p>For the safety of people and shipments, and to follow the law, some items cannot be sent by courier and others can be sent only under conditions. {{BIZ}} is an independent third-party booking partner of Blue Dart and is not Blue Dart. The sender is responsible for declaring contents correctly. The carrier's current list always prevails over the lists on this page.</p>
+        "body": """<p>For the safety of people and shipments, and to follow the law, some items cannot be sent by courier and others can be sent only under conditions. {{BIZ}} is an independent third-party aggregator and booking platform, not owned by or affiliated with any carrier. The sender is responsible for declaring contents correctly. The carrier's current list always prevails over the lists on this page.</p>
 
 <h2>Absolutely prohibited items</h2>
 <p>These items are not accepted under any service and will not be booked:</p>
@@ -149,7 +151,7 @@ POLICIES_B = [
         "title": "Item-wise Shipping Policy",
         "description": "Packaging, documents, declared value and limitations for each type of item you can book with {{BIZ}}, from documents and garments to electronics and jewellery.",
         "updated": "{{UPDATED}}",
-        "body": """<p>Different items need different care. This page sets out what we expect for common categories: how to pack, which documents to keep, how to think about declared value and insurance, and any limitation. {{BIZ}} is an independent third-party booking partner of Blue Dart and is not Blue Dart. The carrier's rules prevail, and no category here overrides the <a href="/policies/prohibited-and-restricted-items/">prohibited and restricted items</a> policy.</p>
+        "body": """<p>Different items need different care. This page sets out what we expect for common categories: how to pack, which documents to keep, how to think about declared value and insurance, and any limitation. {{BIZ}} is an independent third-party aggregator and booking platform, not owned by or affiliated with any carrier. The selected carrier's rules prevail, and no category here overrides the <a href="/policies/prohibited-and-restricted-items/">prohibited and restricted items</a> policy.</p>
 
 <h2>Summary table</h2>
 <table>
@@ -269,7 +271,7 @@ POLICIES_B = [
         "title": "Liability, Claims and Insurance Policy",
         "description": "Understand carrier liability limits, optional shipment insurance, how to raise a claim for loss or damage, required documents, exclusions and settlement steps.",
         "updated": "{{UPDATED}}",
-        "body": """<p>This policy explains what happens if a shipment booked through {{BIZ}} is lost, damaged or delayed, and how to raise a claim. {{BIZ}} is an independent third-party booking partner of Blue Dart and is not Blue Dart. The carrying and delivery of shipments is done by the carrier under its conditions of carriage, and claims are decided by the carrier.</p>
+        "body": """<p>This policy explains what happens if a shipment booked through {{BIZ}} is lost, damaged or delayed, and how to raise a claim. {{BIZ}} is an independent third-party aggregator and booking platform, not owned by or affiliated with any carrier. The carrying and delivery of shipments is done by the carrier you select under its conditions of carriage, and claims are decided by the carrier.</p>
 
 <h2>Carrier liability is limited</h2>
 <p>The carrier's liability for loss or damage is limited as set out in its conditions of carriage. Unless you buy insurance or declare a higher value where the carrier allows it, the amount payable is generally small and may be far lower than the value of the goods. We do not state a fixed amount here because it depends on the carrier's terms, which can change. Please ask us for the current terms before you book a valuable shipment.</p>
@@ -328,13 +330,13 @@ POLICIES_B = [
         "title": "Payment Policy",
         "description": "How payment works at {{BIZ}}: online payment before pickup, accepted methods, security, taxes, invoices, failed payments, chargebacks and price revisions.",
         "updated": "{{UPDATED}}",
-        "body": """<p>This policy explains how payments work when you book a courier through {{BIZ}}. {{BIZ}} is an independent third-party booking partner of Blue Dart and is not Blue Dart. By booking on our site you agree to the terms below.</p>
+        "body": """<p>This policy explains how payments work when you book a courier through {{BIZ}}. {{BIZ}} is an independent third-party aggregator and booking platform, not owned by or affiliated with any carrier. By booking on our site you agree to the terms below.</p>
 
 <h2>Online payment before pickup</h2>
-<p>Payment is collected online at the time of booking. Pickup is scheduled only after your payment is confirmed. We do not collect cash at pickup unless we have agreed this with you in writing in advance.</p>
+<p>Payment is collected online at the time of booking. Pickup is scheduled only after your payment is confirmed. Bookings are prepaid only: cash on delivery (COD) is not available, and cash is not collected at pickup.</p>
 
 <h2>Accepted payment methods</h2>
-<p>Payments are processed through a third-party payment gateway. Depending on the gateway and your bank, you may be able to pay by UPI, debit or credit card, net banking or supported wallets. The methods available can change, and some may not be offered for every transaction.</p>
+<p>Payments are processed through our payment gateway, Razorpay. Depending on the gateway and your bank, you may be able to pay by UPI, debit or credit card, net banking or supported wallets. The methods available can change, and some may not be offered for every transaction.</p>
 
 <h2>Payment security</h2>
 <ul>
@@ -347,7 +349,7 @@ POLICIES_B = [
 <p>The price you see and pay at booking is locked for that booking, based on the weight, dimensions, service and PIN codes you entered. It is subject to revision if the details turn out to be incorrect, as explained below. Estimates from the <a href="/calculator/">rate calculator</a> are for guidance until you complete a booking.</p>
 
 <h2>Taxes and invoice</h2>
-<p>Taxes, including GST, are shown separately from the freight charge at checkout. Our GSTIN is {{GSTIN}}. An invoice is provided for each booking by email or on request. For more detail, read our <a href="/policies/tax-charges-and-gst-disclaimer/">Tax, Charges and GST Disclaimer</a>. If you need a GST invoice, please enter your GST details correctly at the time of booking, as changes afterwards may not be possible.</p>
+<p>Taxes, including GST, are shown separately from the freight charge at checkout. Our GSTIN is {{GSTIN}}. A GST tax invoice is issued for each booking by {{LEGAL}} and provided by email or on request. If a booking is cancelled and refunded, a credit note is issued for the GST on the refunded amount. For more detail, read our <a href="/policies/tax-charges-and-gst-disclaimer/">Tax, Charges and GST Disclaimer</a>. If you need a GST invoice, please enter your GST details correctly at the time of booking, as changes afterwards may not be possible.</p>
 
 <h2>Failed and duplicate payments</h2>
 <p>If money is debited but the booking is not confirmed, the amount is usually reversed automatically by the gateway or your bank, commonly within 5-7 working days. If you paid twice for the same booking, contact us with both transaction references and we will review the duplicate for refund to the original payment method. More details are in the <a href="/policies/refund-and-cancellation-policy/">Refund and Cancellation Policy</a>.</p>
@@ -356,7 +358,7 @@ POLICIES_B = [
 <p>If you have a concern about a charge, please contact us first at {{EMAIL}} so that we can look into it quickly. If a chargeback or dispute is raised with your bank, we will share the booking and payment records with the gateway. Where a chargeback is raised for a service already provided, we may recover the amount and any related charges from you, and may decline future bookings.</p>
 
 <h2>Price revisions for incorrect weight or dimensions</h2>
-<p>If the carrier finds a higher actual or volumetric weight, or larger dimensions, than you declared, the extra charge is payable by you. We will inform you of the revision, and the shipment may be held until the difference is paid. Please measure and weigh your parcel carefully before booking.</p>
+<p>If the carrier finds a higher actual or volumetric weight, or larger dimensions, than you declared, the extra charge (weight reconciliation) is payable by you. RTO and return charges levied by the carrier are likewise passed on to you. We will inform you of the revision, and the shipment may be held until the difference is paid. Please measure and weigh your parcel carefully before booking.</p>
 
 <h2>Questions about payments</h2>
 <p>For help, call {{PHONE}}, write to {{EMAIL}} or visit our <a href="/contact/">contact page</a>. You can also check the <a href="/faq/">FAQ</a>.</p>""",

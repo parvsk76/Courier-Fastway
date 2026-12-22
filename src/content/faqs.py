@@ -1,15 +1,15 @@
 FAQS = [
     {
-        "q": "What is {{BIZ}} and how is it related to Blue Dart?",
-        "a": "{{BIZ}} is the online booking brand of {{LEGAL}}, an independent third-party partner of Blue Dart. We book shipments by air, road and ship. We are not Blue Dart; Blue Dart is a trademark of Blue Dart Express Ltd, and the carrier delivers your shipment while we handle booking, pickup coordination and support.",
+        "q": "What is {{BIZ}} and is it linked to any courier company?",
+        "a": "{{BIZ}} is an online courier aggregator run by {{LEGAL}}. You compare prices of several couriers, such as Blue Dart, Delhivery, Xpressbees or DTDC (depending on availability), pay online, and a local pickup partner for your PIN code collects the parcel and hands it to the carrier you chose. We are an independent third-party platform, not owned by or affiliated with any carrier; carrier names and marks belong to their owners.",
     },
     {
         "q": "How do I book a courier online?",
-        "a": "Open the booking page, enter the pickup and delivery pincodes, weight, package size and address details, then choose a service and pay online. Once the booking is confirmed, we arrange the pickup and share your AWB (waybill) number. The whole process takes only a few minutes.",
+        "a": "Open the booking page, enter the pickup and delivery pincodes, weight, package size and address details, compare the available couriers, choose one and pay online. Once the booking is confirmed, we route it to a local pickup partner and share your AWB (waybill) number issued by the selected carrier. The whole process takes only a few minutes.",
     },
     {
         "q": "What payment methods do you accept?",
-        "a": "Payment is made online at the time of booking, before the parcel is picked up. Available options, such as UPI, cards and net banking, are shown on the payment screen. Your booking is confirmed only after the payment succeeds, and a receipt is sent to your email.",
+        "a": "Payment is made online through Razorpay at the time of booking, before the parcel is picked up. All bookings are prepaid; cash on delivery (COD) is not available. Available options, such as UPI, cards and net banking, are shown on the payment screen. Your booking is confirmed only after the payment succeeds, and a GST invoice is sent to your email.",
     },
     {
         "q": "How is GST charged on courier services?",
@@ -33,7 +33,7 @@ FAQS = [
     },
     {
         "q": "Can I cancel a booking and get a refund?",
-        "a": "You can request cancellation before the parcel has been picked up by contacting us on {{PHONE}} or {{EMAIL}} with your booking details. Eligible refunds go back to the original payment method after deductions, if any, as set out in our policies. Once the carrier has taken the shipment, cancellation may not be possible.",
+        "a": "You can request cancellation before the parcel has been picked up by contacting us on {{PHONE}} or {{EMAIL}} with your booking details. Eligible refunds go back to the original payment method through Razorpay after deductions, if any, as set out in our policies, and a credit note is issued for the GST. If no pickup partner or carrier is available for your booking, you get a full refund. Once the shipment has been picked up, cancellation may not be possible.",
     },
     {
         "q": "What happens if my shipment is lost or damaged?",
@@ -41,10 +41,10 @@ FAQS = [
     },
     {
         "q": "When will my parcel be picked up, and what if the pickup is missed?",
-        "a": "Pickup is arranged after payment, usually within the time window shown at booking, and depends on your location and the carrier's cut-off. If our executive does not arrive, contact us on {{PHONE}} and we will have it rescheduled. Keep the parcel packed, labelled and ready.",
+        "a": "Pickup is arranged after payment, usually within the time window shown at booking, and depends on your location and the carrier's cut-off. If the pickup partner does not arrive, contact us on {{PHONE}} and we will have it rescheduled. Keep the parcel packed, labelled and ready.",
     },
     {
-        "q": "What do I need for international shipments, COD or bulk accounts?",
-        "a": "International parcels need a complete invoice, accurate contents and sometimes KYC or IEC details, and duties are usually paid by the receiver. COD availability depends on the pincode, and remittance follows the carrier's cycle. Businesses can ask {{EMAIL}} about corporate accounts with monthly billing.",
+        "q": "What do I need for international shipments, and do you offer COD or bulk accounts?",
+        "a": "International parcels need a complete invoice, accurate contents and sometimes KYC or IEC details, and duties are usually paid by the receiver. We do not offer COD; all bookings are prepaid online. Businesses can ask {{EMAIL}} about corporate accounts with monthly billing.",
     },
 ]

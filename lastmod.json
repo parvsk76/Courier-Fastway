@@ -1,198 +1,226 @@
 {
  "/": {
-  "date": "2026-12-20",
-  "hash": "9003b473d1cbd562840a9373bf2558fb"
+  "date": "2026-12-22",
+  "hash": "d0aea3ff85a053380c6048cc6223455f"
  },
  "/about/": {
-  "date": "2026-12-20",
-  "hash": "690c0a73e4adcb048e1b186059495880"
+  "date": "2026-12-22",
+  "hash": "42f42d02863400ddaa3c9b543b036b4f"
  },
  "/book/": {
-  "date": "2026-12-20",
-  "hash": "5054d456bf6d30e1a85c4c009f0fafd5"
+  "date": "2026-12-22",
+  "hash": "c3b01c3334bef313f46cac15f212dcc7"
  },
  "/calculator/": {
-  "date": "2026-12-20",
-  "hash": "ff04d99e97fc94a8a165501a4635afdf"
+  "date": "2026-12-22",
+  "hash": "3f508c634f70c08fd0573858f7664d39"
  },
  "/contact/": {
-  "date": "2026-12-20",
-  "hash": "41da94daece9312f3b13e9dfc8bb32dc"
+  "date": "2026-12-22",
+  "hash": "bb44307afb4f1e1441c97734eea82977"
+ },
+ "/couriers/": {
+  "date": "2026-12-22",
+  "hash": "3f67458b1d2bbb82ecfd4d11587d0857"
  },
  "/e-way-bill/": {
-  "date": "2026-12-20",
-  "hash": "658079bde5396675e4dab54f56be9775"
+  "date": "2026-12-22",
+  "hash": "fa913c08c1627a8ed61b8f4d0a1c6ac4"
  },
  "/faq/": {
-  "date": "2026-12-20",
-  "hash": "25be29b32cdbbe592025a78151c817e7"
+  "date": "2026-12-22",
+  "hash": "c11c5b3b41657954d57833415478b4cf"
  },
  "/guides/": {
-  "date": "2026-12-20",
-  "hash": "daa64cba65f573b6442ad697ce77c4de"
+  "date": "2026-12-22",
+  "hash": "7a844d7714aa426a45786554192851ee"
  },
  "/guides/air-vs-road-vs-sea-which-courier-mode-to-choose/": {
-  "date": "2026-12-20",
-  "hash": "1690decd39e53138a11a4ea692c0fcc9"
+  "date": "2026-12-22",
+  "hash": "578a40c7e1135666f1371e03e076e09d"
+ },
+ "/guides/become-a-local-pickup-partner/": {
+  "date": "2026-12-22",
+  "hash": "6323fcd14c3945710f2bc022bf9ace22"
  },
  "/guides/blue-dart-services-explained-priority-apex-surface/": {
-  "date": "2026-12-20",
-  "hash": "81c3a34a185587e109ab57fcec0b58cf"
+  "date": "2026-12-22",
+  "hash": "86aac458736d8132b90443ac64a90f3c"
+ },
+ "/guides/compare-courier-companies-in-india/": {
+  "date": "2026-12-22",
+  "hash": "b52072d631fc3d5bdc29a110f69035f6"
+ },
+ "/guides/courier-service-in-hansi-haryana/": {
+  "date": "2026-12-22",
+  "hash": "daa3c6890fa054b5fa8f4b79112027f7"
  },
  "/guides/courier-tips-for-online-sellers-cod-rto-reverse-pickup/": {
-  "date": "2026-12-20",
-  "hash": "44094ff8765eca6774ad95366acd8806"
+  "date": "2026-12-22",
+  "hash": "2e165b3fe7088da1f162dc635a07a66b"
  },
  "/guides/e-way-bill-for-courier-shipments-india/": {
-  "date": "2026-12-20",
-  "hash": "a6ad52f42e6e72772ce7347840581655"
+  "date": "2026-12-22",
+  "hash": "10d8e50e76704382cc8d722bb302097a"
+ },
+ "/guides/how-courier-aggregators-work-in-india/": {
+  "date": "2026-12-22",
+  "hash": "33022187bf6ce50bb970542ac1778c20"
  },
  "/guides/how-to-book-a-courier-pickup-online-checklist/": {
-  "date": "2026-12-20",
-  "hash": "785c5d705fd3d97867b0ad4bcb21f3ad"
+  "date": "2026-12-22",
+  "hash": "c1e95c1ed7b4faae9172e792dcff22a2"
  },
  "/guides/how-to-file-a-courier-claim-for-lost-or-damaged-shipment/": {
-  "date": "2026-12-20",
-  "hash": "a1879b395fbdddb5acb0923388356f64"
+  "date": "2026-12-22",
+  "hash": "ff8fcdd357ba298036f1805e75fcfd71"
  },
  "/guides/how-to-pack-fragile-items-for-courier/": {
-  "date": "2026-12-20",
-  "hash": "0ebc65b962c96c9faf29949caaee6b24"
+  "date": "2026-12-22",
+  "hash": "2f210d2361f987c7c0c0b5e5b95bad18"
  },
  "/guides/international-courier-from-india-documents-and-customs/": {
-  "date": "2026-12-20",
-  "hash": "23f7a7d9c7278aeb0d83adae8f6c9e88"
+  "date": "2026-12-22",
+  "hash": "797f4252319b642548808ca1e101bd6e"
  },
  "/guides/prohibited-and-restricted-items-courier-india/": {
-  "date": "2026-12-20",
-  "hash": "c05d2046b6804e5ad88cfc68ea420f93"
+  "date": "2026-12-22",
+  "hash": "e08487d72b5ad3dfb7f32c66bfa07e36"
  },
  "/guides/sea-freight-from-india-by-ship-beginners-guide/": {
-  "date": "2026-12-20",
-  "hash": "b8969de9f1850d80463522302635f9f6"
+  "date": "2026-12-22",
+  "hash": "7165212e282a70e97b60de9b5977553d"
  },
  "/guides/volumetric-weight-and-courier-charges-explained/": {
-  "date": "2026-12-20",
-  "hash": "31006bf00161e9e35b58323b1c4b7d47"
+  "date": "2026-12-22",
+  "hash": "83056a183876ac18710691ededd286e5"
+ },
+ "/partner/": {
+  "date": "2026-12-22",
+  "hash": "ada9d988c340d44f2c8d44d132900d97"
  },
  "/policies/": {
-  "date": "2026-12-20",
-  "hash": "19f557064f5878ff2f40b9094fe4b9e1"
+  "date": "2026-12-22",
+  "hash": "a835386e17d3627ca39f6037fcab0cf0"
  },
  "/policies/cookie-policy/": {
-  "date": "2026-12-20",
-  "hash": "31e2b96df83c9de15897e877e2f6deea"
+  "date": "2026-12-22",
+  "hash": "62547c877b026dc64fe2a592da84f97c"
+ },
+ "/policies/courier-partners-and-local-pickup-policy/": {
+  "date": "2026-12-22",
+  "hash": "a3fcf0ca7541f7853608cd192ae22a83"
  },
  "/policies/disclaimer/": {
-  "date": "2026-12-20",
-  "hash": "8ef1c146fba59a81293fd4e9ef8d1c99"
+  "date": "2026-12-22",
+  "hash": "bee64f8d92f374eefec434cbfbcaefd0"
  },
  "/policies/freight-cargo-and-sea-shipping-policy/": {
-  "date": "2026-12-20",
-  "hash": "a425eed6cab9bf9efebe4ea3ac7c8643"
+  "date": "2026-12-22",
+  "hash": "12a0913659174c4bffa81bf8f2d7bed8"
  },
  "/policies/grievance-redressal/": {
-  "date": "2026-12-20",
-  "hash": "723cf777b75ea9511fecc09742609c50"
+  "date": "2026-12-22",
+  "hash": "55a222fb9f5698c2b38f35cc8c8fca02"
  },
  "/policies/item-wise-shipping-policy/": {
-  "date": "2026-12-20",
-  "hash": "252cffeafa37fe0b32144c5ee0a7e651"
+  "date": "2026-12-22",
+  "hash": "c5517f45b8213d6dc153cc6e21af52ea"
  },
  "/policies/liability-claims-and-insurance-policy/": {
-  "date": "2026-12-20",
-  "hash": "69937ac84ac83d06dd0610fc58888963"
+  "date": "2026-12-22",
+  "hash": "f260e45c9d5d89a0d607711d6a69bd89"
  },
  "/policies/payment-policy/": {
-  "date": "2026-12-20",
-  "hash": "6f55d1f823be84a41a2b53d1a6731099"
+  "date": "2026-12-22",
+  "hash": "3f1c2f209c9be08722226a46514fb98b"
  },
  "/policies/privacy-policy/": {
-  "date": "2026-12-20",
-  "hash": "cf64344eecfba9288c39d487013f65b4"
+  "date": "2026-12-22",
+  "hash": "e3aae1f086ee661ee9cf712b2ced0f7d"
  },
  "/policies/prohibited-and-restricted-items/": {
-  "date": "2026-12-20",
-  "hash": "8c01929090f41a95288cb0b47a6998f7"
+  "date": "2026-12-22",
+  "hash": "8771144b5be990bb2ca4c91ca9e73e02"
  },
  "/policies/refund-and-cancellation-policy/": {
-  "date": "2026-12-20",
-  "hash": "e09786344d02aadc146f8b4c92c251fe"
+  "date": "2026-12-22",
+  "hash": "5efea65c616ec85145f22426d9a73b98"
  },
  "/policies/shipping-and-delivery-policy/": {
-  "date": "2026-12-20",
-  "hash": "7fbd5e15671e842ec24c51bd8566c535"
+  "date": "2026-12-22",
+  "hash": "cadafc73742fdf16aa95a53c0e179d20"
  },
  "/policies/tax-charges-and-gst-disclaimer/": {
-  "date": "2026-12-20",
-  "hash": "9296ba514890e0563125e4d542bb77b9"
+  "date": "2026-12-22",
+  "hash": "d316c66ded6b19b59f1bd23b6369b41d"
  },
  "/policies/terms-and-conditions/": {
-  "date": "2026-12-20",
-  "hash": "263c009d2d5adee2ab3da15913b17baf"
+  "date": "2026-12-22",
+  "hash": "7014c915a4bb92175e1cb5e7fa5863b6"
  },
  "/services/": {
-  "date": "2026-12-20",
-  "hash": "400dfc38bef298882471d73cf3371b6b"
+  "date": "2026-12-22",
+  "hash": "31cc7d7ea9b55d99ef85a6ef53bc0cee"
  },
  "/services/air-cargo-charters/": {
-  "date": "2026-12-20",
-  "hash": "25e8d45e896fb82d5129670ab6f2ddbb"
+  "date": "2026-12-22",
+  "hash": "02249a498f306fd7f76963158e79c15a"
  },
  "/services/corporate-bulk/": {
-  "date": "2026-12-20",
-  "hash": "9d8c9f89ffb38758db0b94a6d39db3e1"
+  "date": "2026-12-22",
+  "hash": "226c4b3ca902e4e688b961a2b18cb4e9"
  },
  "/services/dart-apex/": {
-  "date": "2026-12-20",
-  "hash": "e58584869f2e416b8d6bd9cf8f8f39df"
+  "date": "2026-12-22",
+  "hash": "5624fa32b64e979d4356099572fd52d6"
  },
  "/services/document-courier/": {
-  "date": "2026-12-20",
-  "hash": "47d412e654edfbf7d3cfc1f208e8e4cc"
+  "date": "2026-12-22",
+  "hash": "07942f011281e010014a06ae5c3895ec"
  },
  "/services/domestic-express/": {
-  "date": "2026-12-20",
-  "hash": "da03abcb9dbb41ed4fb1e52c2229def1"
+  "date": "2026-12-22",
+  "hash": "4834a57d53acfa17f52b8837b4721287"
  },
  "/services/ecommerce-cod-reverse/": {
-  "date": "2026-12-20",
-  "hash": "e511d154805897db1604eeecd284f16d"
+  "date": "2026-12-22",
+  "hash": "b202c4f61405460f6d654ee84757b3b8"
  },
  "/services/heavy-cargo-apex/": {
-  "date": "2026-12-20",
-  "hash": "8dca867d1e277559bc2d8523fabba44c"
+  "date": "2026-12-22",
+  "hash": "34386d17425813d4054e151925de4747"
  },
  "/services/international-express/": {
-  "date": "2026-12-20",
-  "hash": "55b0d45e335151b1ed6f11038d7fccb9"
+  "date": "2026-12-22",
+  "hash": "c4f17a2c3cdddd879dc19aef6c8c4387"
  },
  "/services/road-freight-express-pallet/": {
-  "date": "2026-12-20",
-  "hash": "c8e18ee2e920fbf32c683fe44aea6072"
+  "date": "2026-12-22",
+  "hash": "5bf087704a4d63bcc7b1a48ba64636c0"
  },
  "/services/sea-freight-by-ship/": {
-  "date": "2026-12-20",
-  "hash": "3ae722aebda2c0065c3525573934879f"
+  "date": "2026-12-22",
+  "hash": "d35895062052b40f800610be00a1f02a"
  },
  "/services/surface-cargo/": {
-  "date": "2026-12-20",
-  "hash": "d6d72b5544ff4310cbff2bf9805ba046"
+  "date": "2026-12-22",
+  "hash": "173d18f5cee027661a5f38859287d720"
  },
  "/services/temperature-controlled-logistics/": {
-  "date": "2026-12-20",
-  "hash": "ad5951c455822fda9df4474ebb7180f8"
+  "date": "2026-12-22",
+  "hash": "418448ed3ebd256245e4f334819ef6cb"
  },
  "/services/time-definite/": {
-  "date": "2026-12-20",
-  "hash": "94400be20a4bf8ff97374ce92a0a180b"
+  "date": "2026-12-22",
+  "hash": "187ffa585eda36bd2f530afbbca3a704"
  },
  "/sitemap/": {
-  "date": "2026-12-20",
-  "hash": "6524fb7f22edc8b6c7aeaed195f35979"
+  "date": "2026-12-22",
+  "hash": "cde3a5e1503d3e41966071eb583b969e"
  },
  "/track/": {
-  "date": "2026-12-20",
-  "hash": "96908226d78371c1c9733aebd5059611"
+  "date": "2026-12-22",
+  "hash": "2a57a620e85e98730a696d4c3f1e5820"
  }
 }

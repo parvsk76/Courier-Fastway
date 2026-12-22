@@ -19,6 +19,7 @@ BASE = C.BASE_PATH.rstrip("/")
 SITE_URL = C.SITE_URL.rstrip("/")
 errors, warns = [], []
 TOOL_PAGES = {"/book/", "/calculator/", "/track/", "/404.html", "/account/"}
+SKIP = {"/admin/"}   # private noindex dashboard, not a public page
 
 
 class P(HTMLParser):
@@ -72,6 +73,9 @@ seen_t, seen_d = {}, {}
 for f, rel in sorted(files.items(), key=lambda x: x[1]):
     src = f.read_text(encoding="utf-8")
     path = "/" + (rel[:-10] if rel.endswith("index.html") else rel)
+    if path in SKIP:
+        if "noindex" not in src: err(f"{path}: private page must be noindex")
+        continue
     p = P(); p.feed(src)
     n = words(" ".join(p.main_text))
     if "{{" in src or "}}" in src.replace("}}</script>", ""):
@@ -120,7 +124,7 @@ need = ["favicon.ico", "assets/icons/favicon.svg", "assets/icons/icon-192.png", 
 for a in need:
     if not (DIST / a).exists(): err(f"missing file: {a}")
 sm = (DIST / "sitemap.xml").read_text() if (DIST / "sitemap.xml").exists() else ""
-if sm.count("<url>") != len([r for r in routes if r not in ("/404.html", "/account/")]): warn("sitemap URL count differs from page count")
+if sm.count("<url>") != len([r for r in routes if r not in ("/404.html", "/account/", "/admin/")]): warn("sitemap URL count differs from page count")
 
 # placeholders reminder
 B = C.BIZ
@@ -133,7 +137,7 @@ if B["grievance_officer"].strip() == "Grievance Officer, Shri Shyam Courier": ph
 if ph: warn("placeholder business details still in config.py: " + ", ".join(ph) + "  (fill before going live)")
 if not (C.BACKEND_ENABLED or C.API_BASE): warn("BACKEND_ENABLED is False -> booking runs in WhatsApp-request mode and Google sign-in is hidden")
 if C.BACKEND_ENABLED and not C.GOOGLE_CLIENT_ID: warn("GOOGLE_CLIENT_ID empty -> Google sign-in hidden")
-warn("RATES in config.py are SAMPLE numbers - replace with your real Blue Dart partner rate card")
+warn("RATES in config.py are SAMPLE numbers - enter your real buy rates in Admin > Couriers & Rates before opening bookings")
 
 import subprocess as _sp
 if _sp.call(["node", "--check", str(DIST / "_worker.js")]) != 0: err("_worker.js has a syntax error")

@@ -141,7 +141,7 @@ GUIDES_A = [
     {
         "slug": "volumetric-weight-and-courier-charges-explained",
         "title": "Volumetric Weight and Courier Charges Explained",
-        "description": "Understand actual versus volumetric weight, how courier charges are built from freight, fuel, handling and COD, and how 18% GST applies, with a worked example.",
+        "description": "Understand actual versus volumetric weight, how courier charges are built from freight, fuel, handling and pickup fees, and how 18% GST applies, with a worked example.",
         "category": "Pricing",
         "date": "2026-12-04",
         "read_min": 5,
@@ -173,10 +173,10 @@ GUIDES_A = [
 <tr><td>Handling or special charges</td><td>Extra charges for oversize, awkward or heavy items, or special packing needs.</td></tr>
 <tr><td>ODA (out of delivery area)</td><td>An extra charge when the destination is remote or outside the carrier's regular delivery network.</td></tr>
 <tr><td>Insurance or value protection</td><td>Optional cover, often a small percentage of declared value.</td></tr>
-<tr><td>COD fee</td><td>A charge for collecting cash from the receiver and remitting it, where the service is offered.</td></tr>
+<tr><td>RTO and re-weigh charges</td><td>Charges a carrier may levy for returning an undelivered parcel or for correcting a weight that was declared too low; these can be passed on to the sender.</td></tr>
 </tbody>
 </table>
-<p>Not every shipment includes every item. A standard parcel to a major city may have only freight, fuel surcharge and GST, while a COD parcel to a remote pin code can have all of them.</p>
+<p>Not every shipment includes every item. A standard parcel to a major city may have only freight, fuel surcharge and GST, while a parcel to a remote pin code can have all of them.</p>
 
 <h2>How GST applies</h2>
 <p>Courier services are generally taxed at 18% GST. The split depends on where the supplier is located and the place of supply. For transport of goods by courier, the place of supply is normally the location of the registered customer (the address on the GSTIN) or, for an unregistered customer, the place where the goods are handed over for transport - not the delivery address:</p>

@@ -7,7 +7,7 @@ POLICIES_A = [
         "body": """<p>These Terms &amp; Conditions govern your use of this website and the courier booking services offered by {{BIZ}} ("we", "us"). By creating a booking or using the site, you agree to these terms. Please read them together with our <a href="/policies/privacy-policy/">Privacy Policy</a>, <a href="/policies/disclaimer/">Disclaimer</a> and <a href="/policies/tax-charges-and-gst-disclaimer/">Tax &amp; Charges Disclaimer</a>.</p>
 
 <h2>1. Who we are</h2>
-<p>{{BIZ}} is the online courier booking brand of {{LEGAL}} (GSTIN {{GSTIN}}), which is the business that contracts with you, issues your tax invoice and is referred to as "we" in these terms. We book shipments by air, by road and by ship (sea freight) and act as an independent third-party booking partner of Blue Dart. We are not Blue Dart Express Ltd. Sea freight is arranged through partner freight forwarders and shipping lines and is not a Blue Dart service. Blue Dart is a trademark of its owner and is used only to describe the carrier service we book. Shipments may also be carried by other carriers, and we will tell you the carrier where it is shown at booking or on your documents.</p>
+<p>{{BIZ}} is the online courier booking brand of {{LEGAL}} (GSTIN {{GSTIN}}), which is the business that contracts with you, issues your tax invoice and is referred to as "we" in these terms. We operate an online platform that lets you compare prices of several courier companies and book a shipment with the carrier you select (for example Blue Dart, Delhivery, Xpressbees or DTDC, depending on availability). We also help book freight by air, by road and by ship (sea freight). We act as an independent third-party aggregator and booking platform. We are not owned by, and are not affiliated with, any carrier. Carrier names and marks belong to their respective owners and are used only to describe the carrier services available for booking. Sea freight is arranged through partner freight forwarders and shipping lines. The carrier for your shipment is shown at booking and on your documents.</p>
 
 <h2>2. Eligibility</h2>
 <p>You must be at least 18 years old and capable of entering a binding contract under Indian law. If you book on behalf of a business, you confirm that you are authorised to do so. If you sign in with Google, you are responsible for activity under your account and must keep your Google account secure. Signing in is optional and you may book as a guest.</p>
@@ -15,8 +15,8 @@ POLICIES_A = [
 <h2>3. Booking</h2>
 <ul>
 <li>You can book through our <a href="/book/">booking page</a>. A booking is confirmed only after payment is received and a booking reference is issued.</li>
-<li>Payment is made online through a third-party payment gateway. We do not store your card or UPI details.</li>
-<li>We may decline or cancel a booking if the shipment, route or details cannot be accepted by the carrier, or if information is incomplete.</li>
+<li>Payment is made online, in advance (prepaid only), through our payment gateway Razorpay. Cash on delivery (COD) is not available. We do not store your card or UPI details.</li>
+<li>We may decline, cancel or rebook a booking if the shipment, route or details cannot be accepted by the carrier, if no carrier or local pickup partner is available for your pickup PIN code, or if information is incomplete. In that case we will refund the amount paid as described in our <a href="/policies/refund-and-cancellation-policy/">refund policy</a>.</li>
 </ul>
 
 <h2>4. Accuracy of information</h2>
@@ -37,16 +37,16 @@ POLICIES_A = [
 <p>You are responsible for any penalty, seizure or loss arising from a prohibited or wrongly described item, and may be charged for its return or disposal.</p>
 
 <h2>7. Our role and the carrier's conditions</h2>
-<p>We arrange booking, pickup coordination and customer support. Carriage itself is performed by the carrier under its own conditions of carriage, which apply to your shipment and may limit the carrier's liability. By booking, you accept those conditions. Copies or summaries are available on request through our <a href="/contact/">contact page</a>.</p>
+<p>We arrange booking, pickup coordination and customer support. After you pay, your booking is routed to a local pickup partner serving the sender's PIN code, who collects the shipment and hands it to the carrier you selected. Carriage itself is performed by that carrier under its own conditions of carriage, which apply to your shipment, prevail over these terms for carriage and may limit the carrier's liability. By booking, you accept those conditions. Copies or summaries are available on request through our <a href="/contact/">contact page</a>. See also our <a href="/policies/courier-partners-and-local-pickup-policy/">Courier Partners &amp; Local Pickup Policy</a>.</p>
 
 <h2>8. Charges and weight revisions</h2>
-<p>Charges are shown at booking and may include freight, fuel surcharge, handling, packing, pickup and optional insurance, plus GST. Estimates from our <a href="/calculator/">calculator</a> are indicative. Carriers bill on the higher of actual weight and volumetric weight. If the carrier's re-weigh or measurement differs from what you declared, the charges may be revised, and we may ask you to pay the difference.</p>
+<p>Charges are shown at booking and may include freight, fuel surcharge, handling, packing, pickup and optional insurance, plus GST. Estimates from our <a href="/calculator/">calculator</a> are indicative. Carriers bill on the higher of actual weight and volumetric weight. If the carrier's re-weigh or measurement differs from what you declared, the charges may be revised, and we may ask you to pay the difference. Return-to-origin (RTO) and other carrier charges, where levied, may be passed on to you. We issue a GST tax invoice for each booking in the name of {{LEGAL}}.</p>
 
 <h2>9. Delivery timelines</h2>
 <p>Any delivery time shown is an estimate, not a guarantee. Delays may occur because of weather, strikes, road or flight disruption, address problems, regulatory checks or other causes outside our control.</p>
 
 <h2>10. Liability</h2>
-<p>Our responsibility is limited to our own services as a booking partner. For loss or damage in transit, the carrier's conditions of carriage and any insurance you purchased determine what can be claimed. To the extent permitted by law, we are not liable for indirect or consequential loss, loss of profit or business. Nothing here excludes liability that cannot be excluded by law, including your rights under consumer protection law.</p>
+<p>Our responsibility is limited to our own services as an aggregator and booking platform. The carrier and the local pickup partner are separate businesses. For loss or damage in transit, the carrier's conditions of carriage and any insurance you purchased determine what can be claimed. To the extent permitted by law, we are not liable for indirect or consequential loss, loss of profit or business. Nothing here excludes liability that cannot be excluded by law, including your rights under consumer protection law.</p>
 
 <h2>11. Indemnity</h2>
 <p>You agree to indemnify us against claims, penalties and costs arising from incorrect information you provided, shipment of prohibited items, or your breach of these terms or of any law.</p>
@@ -92,16 +92,17 @@ POLICIES_A = [
 <h2>3. Sharing</h2>
 <p>We share data only as needed:</p>
 <ul>
-<li>with Blue Dart or other carriers, so that your shipment can be picked up, carried and delivered;</li>
-<li>with our payment gateway, to process payment and refunds;</li>
-<li>with SMS, WhatsApp or email providers that send notifications for us;</li>
+<li>with the carrier you select (for example Blue Dart, Delhivery, Xpressbees or DTDC), so that your shipment can be carried and delivered;</li>
+<li>with the local pickup partner serving the sender's PIN code, so that your shipment can be collected and handed to the carrier;</li>
+<li>with our payment gateway, Razorpay, to process payment and refunds;</li>
+<li>with email and messaging providers that send notifications for us, such as Brevo and Resend (email) and Telegram (internal notifications to our team);</li>
 <li>with technology providers that host and secure this website and its booking system, such as Cloudflare, and with Google if you choose to sign in with Google;</li>
 <li>with authorities or courts where required by law.</li>
 </ul>
 <p>Some of these providers may process data on servers outside India. We choose providers with reasonable security practices, and we share only what each provider needs. We do not sell your personal data.</p>
 
 <h2>4. Retention</h2>
-<p>We keep data only as long as needed for the purposes above, including handling claims and complaints, and for the period that tax, accounting or other laws require us to retain records. After that, we delete or anonymise it.</p>
+<p>We keep data only as long as needed for the purposes above, including handling claims and complaints, and for the period that tax, accounting or other laws require us to retain records. Tax invoices and credit notes are kept for the period required by applicable law. Booking and order records are stored in our database. After that, we delete or anonymise it.</p>
 
 <h2>5. Security</h2>
 <p>We use reasonable technical and organisational safeguards, including encrypted connections and limited access. No online system is completely secure, so we cannot guarantee absolute security. Please keep any booking references private.</p>
@@ -126,7 +127,7 @@ POLICIES_A = [
 <p>We use a small number of cookies and local storage items. Details and controls are in our <a href="/policies/cookie-policy/">Cookie Policy</a>.</p>
 
 <h2>9. Third-party sites</h2>
-<p>Carrier tracking pages and the payment gateway have their own privacy practices. Please review them when you are redirected there.</p>
+<p>Carrier tracking pages, the local pickup partner, Google and the payment gateway have their own privacy practices. Please review them when you are redirected there.</p>
 
 <h2>10. Changes and contact</h2>
 <p>We may update this policy and will show the revised date on this page. For privacy questions, email <a href="mailto:{{EMAIL}}">{{EMAIL}}</a>, call {{PHONE}}, or write to {{BIZ}}, {{ADDRESS}}. You can also use our <a href="/contact/">contact page</a>.</p>"""
@@ -193,10 +194,10 @@ POLICIES_A = [
 <p>Delivery times are estimates. We do not guarantee that a shipment will be picked up or delivered by any date or time. Delays can result from weather, strikes, transport disruption, incorrect addresses, regulatory checks, or other causes beyond our control.</p>
 
 <h2>4. Third-party carrier services</h2>
-<p>We are an independent booking partner. Carriage is performed by Blue Dart or other carriers under their own conditions of carriage, service areas and systems. We do not control their operations, and their tracking information is provided as they report it.</p>
+<p>We are an independent aggregator and booking platform. Carriage is performed by the carrier you select (for example Blue Dart, Delhivery, Xpressbees or DTDC, depending on availability) under its own conditions of carriage, service areas and systems, and pickup is handled by a local pickup partner. We do not control their operations, and their tracking information is provided as they report it.</p>
 
 <h2>5. Trademark notice</h2>
-<p>Blue Dart is a trademark of Blue Dart Express Ltd. {{BIZ}} is not Blue Dart and does not use its logo. The name is used only to describe the carrier whose services we book. All other names and marks belong to their respective owners, and no affiliation or endorsement is implied beyond our independent third-party booking arrangement.</p>
+<p>{{BIZ}} is an independent third-party platform. It is not owned by, and is not affiliated with, Blue Dart, Delhivery, Xpressbees, DTDC or any other carrier. Carrier names and marks belong to their respective owners and are used only to describe the carriers whose services can be booked. No affiliation or endorsement is implied.</p>
 
 <h2>6. External links</h2>
 <p>This site may link to websites run by others, such as carriers, government portals and payment providers. We do not control or endorse their content and are not responsible for it or for their privacy practices.</p>
@@ -243,15 +244,15 @@ POLICIES_A = [
 </thead>
 <tbody>
 <tr><td>Acknowledgement of your complaint</td><td>Within 48 hours of receipt</td></tr>
-<tr><td>Resolution</td><td>Within 30 days of receipt</td></tr>
+<tr><td>Resolution</td><td>Within one month of receipt</td></tr>
 </tbody>
 </table>
-<p>For shipment issues we may need to coordinate with the carrier, and we will keep you informed of progress. The outcome of any claim depends on the <a href="/policies/terms-and-conditions/">Terms &amp; Conditions</a> and the carrier's conditions of carriage.</p>
+<p>For shipment issues we may need to coordinate with the carrier and the local pickup partner, and we will keep you informed of progress. The outcome of any claim depends on the <a href="/policies/terms-and-conditions/">Terms &amp; Conditions</a> and the carrier's conditions of carriage.</p>
 
 <h2>4. Escalation</h2>
 <ol>
 <li><strong>Step 1:</strong> Contact the Grievance Officer as above.</li>
-<li><strong>Step 2:</strong> If you have not received an acknowledgement in 48 hours, or a resolution within 30 days, or you disagree with the response, reply to the same thread asking for a review and mention your earlier complaint reference.</li>
+<li><strong>Step 2:</strong> If you have not received an acknowledgement in 48 hours, or a resolution within one month, or you disagree with the response, reply to the same thread asking for a review and mention your earlier complaint reference.</li>
 <li><strong>Step 3:</strong> You may approach the National Consumer Helpline by calling 1915 or through <a href="https://consumerhelpline.gov.in" rel="noopener">consumerhelpline.gov.in</a>.</li>
 <li><strong>Step 4:</strong> You may also approach the appropriate consumer commission or other forum available to you under Indian law.</li>
 </ol>
@@ -272,7 +273,7 @@ POLICIES_A = [
 <h2>1. How the total is computed</h2>
 <p>Your total may include some or all of the following:</p>
 <ul>
-<li><strong>Freight:</strong> based on chargeable weight, route, service type and carrier rates;</li>
+<li><strong>Freight:</strong> based on chargeable weight, route, service type and the rates of the carrier you select;</li>
 <li><strong>Fuel surcharge:</strong> as applied by the carrier from time to time;</li>
 <li><strong>Handling charges:</strong> for special handling, oversize or similar needs;</li>
 <li><strong>Pickup and packing charges:</strong> where you ask for these services;</li>
@@ -295,7 +296,7 @@ POLICIES_A = [
 <p>For transport of goods by courier, the place of supply is generally the location of the customer if the customer is a registered person (the state in the GSTIN), and otherwise the place where the goods are handed over for transport, which is the pickup address. It is not the delivery address. Our automatic calculator applies this rule using your GSTIN, or your pickup PIN code if no GSTIN is given, as an indication only. The tax invoice prevails if the two differ. No VAT or other tax applies on the courier service fee, other than GST.</p>
 
 <h2>3. Our GSTIN and invoices</h2>
-<p>Our GSTIN is {{GSTIN}}. We issue an invoice for each booking. Please check your details on it and tell us promptly if anything is wrong.</p>
+<p>Our GSTIN is {{GSTIN}}. A tax invoice is issued per booking under GST (SAC 996812) by {{LEGAL}}. Please check your details on it and tell us promptly if anything is wrong. If a booking is cancelled and refunded, a credit note is issued for the GST on the refunded amount.</p>
 
 <h2>4. Input tax credit</h2>
 <p>If you are a registered business and want to claim input tax credit, you must enter a valid GSTIN at the time of booking. We cannot usually change the invoice after it is issued. Eligibility for credit is determined under GST law and is your responsibility.</p>

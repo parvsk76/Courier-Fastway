@@ -20,12 +20,12 @@ SERVICES = [
             "Coverage across major Indian cities",
         ],
         "body": """
-<p>Domestic Express is the service to choose when a parcel or document has to reach another Indian city as quickly as the network allows. {{BIZ}} is an independent third-party booking partner of Blue Dart, so you book and pay with us online, we collect the shipment from your address, and the carrier moves it through its air-priority network on routes where that is available.</p>
+<p>Domestic Express is the service to choose when a parcel or document has to reach another Indian city as quickly as the network allows. {{BIZ}} is an independent third-party courier aggregator, so you compare carriers (for example Blue Dart, Delhivery, Xpressbees or DTDC, depending on availability), book and pay with us online, a local pickup partner collects the shipment from your address, and the carrier you select moves it on routes where an air-priority or express service is available.</p>
 <h2>How it works</h2>
 <ul>
 <li><strong>Book online:</strong> enter pickup and delivery pincodes, the weight and the size of the package on our <a href="/book/">booking page</a>.</li>
-<li><strong>Pay online:</strong> payment is taken before pickup, and GST is added as applicable.</li>
-<li><strong>Pickup:</strong> our executive collects the parcel from your address and an AWB (waybill) number is issued.</li>
+<li><strong>Pay online:</strong> payment is taken in advance (prepaid only, no COD) and GST is added as applicable.</li>
+<li><strong>Pickup:</strong> a local pickup partner collects the parcel from your address and an AWB (waybill) number is issued by the selected carrier.</li>
 <li><strong>Delivery:</strong> the carrier moves the shipment to the destination and delivers it to the consignee. You can follow progress with the AWB.</li>
 </ul>
 <p>Service names, routes and transit timelines depend on the carrier and on the pincodes involved. Any timeline you see is an estimate, not a promise, and remote or restricted pincodes may take longer or be served by surface transport instead.</p>
@@ -62,9 +62,9 @@ SERVICES = [
             "Wide pincode coverage",
         ],
         "body": """
-<p>Surface &amp; Ground Delivery is built for shipments that do not need to arrive overnight. Instead of air capacity, the parcel travels by road and rail networks, which generally makes it a more economical option for heavier or bulkier boxes. {{BIZ}} is an independent booking partner of Blue Dart; service names and availability depend on the carrier and the route.</p>
+<p>Surface &amp; Ground Delivery is built for shipments that do not need to arrive overnight. Instead of air capacity, the parcel travels by road and rail networks, which generally makes it a more economical option for heavier or bulkier boxes. {{BIZ}} is an independent third-party aggregator; service names and availability depend on the carrier you select and the route.</p>
 <h2>How it works</h2>
-<p>The booking process is the same as for any other service. Choose pickup and delivery pincodes on the <a href="/book/">booking page</a>, enter weight and dimensions, and pay online. Our executive collects the parcel, an AWB is issued, and the shipment is consolidated with other consignments for line-haul movement to the destination city, followed by local delivery.</p>
+<p>The booking process is the same as for any other service. Choose pickup and delivery pincodes on the <a href="/book/">booking page</a>, enter weight and dimensions, and pay online. A local pickup partner collects the parcel, an AWB is issued, and the shipment is consolidated with other consignments for line-haul movement to the destination city, followed by local delivery.</p>
 <p>Because consolidation is part of the process, surface transit is naturally slower than air and can vary with distance, season, road conditions and the pincode. Treat any timeline shown as an estimate.</p>
 <h2>What you can send</h2>
 <ul>
@@ -106,7 +106,7 @@ SERVICES = [
             "Guidance on packing and loading",
         ],
         "body": """
-<p>Heavy &amp; Bulk Cargo covers consignments that are too large or too heavy for ordinary parcel handling: several cartons shipped together, pallets, crates and single items of significant weight. {{BIZ}} is an independent third-party booking partner of Blue Dart, and whether a particular heavy shipment is accepted depends on the carrier, the route and the pickup and delivery locations.</p>
+<p>Heavy &amp; Bulk Cargo covers consignments that are too large or too heavy for ordinary parcel handling: several cartons shipped together, pallets, crates and single items of significant weight. {{BIZ}} is an independent third-party aggregator, and whether a particular heavy shipment is accepted depends on the carrier, the route and the pickup and delivery locations.</p>
 <h2>How it works</h2>
 <ul>
 <li>Share the number of boxes or pallets, the weight and the length, width and height of each piece through our <a href="/book/">booking page</a>.</li>
@@ -149,12 +149,12 @@ SERVICES = [
             "Pickup from your doorstep",
         ],
         "body": """
-<p>Time-Definite Delivery is aimed at shipments where the hour of arrival matters as much as the day. On selected routes the carrier can target delivery by a defined time, for example before midday or before close of business. {{BIZ}} is an independent third-party booking partner of Blue Dart, and whether this option is offered for your shipment depends on the carrier, the origin and destination pincodes and the day of booking.</p>
+<p>Time-Definite Delivery is aimed at shipments where the hour of arrival matters as much as the day. On selected routes the carrier can target delivery by a defined time, for example before midday or before close of business. {{BIZ}} is an independent third-party aggregator, and whether this option is offered for your shipment depends on the carrier, the origin and destination pincodes and the day of booking.</p>
 <h2>How it works</h2>
 <ul>
 <li>Enter your pincodes on the <a href="/book/">booking page</a> and see whether a time-definite option is shown for that lane.</li>
 <li>Book and pay online, and keep the pickup cut-off time in mind, since late handover can move the shipment to the next cycle.</li>
-<li>Our executive collects the shipment and an AWB is issued.</li>
+<li>A local pickup partner collects the shipment and an AWB is issued.</li>
 <li>The carrier gives the shipment priority handling and attempts delivery within the selected window.</li>
 </ul>
 <p>Timelines are commitments the carrier makes on its own terms, and they are subject to conditions such as weather, flight schedules, strikes, government restrictions, incorrect addresses or the receiver being unavailable. We cannot promise a specific hour on every route, so please read the booking summary carefully.</p>
@@ -162,7 +162,7 @@ SERVICES = [
 <p>This service works best for documents and small, light parcels. Typical examples are tender files with a submission deadline, legal notices, admission forms, hall tickets, sample packs for a meeting and urgent spare parts. Prohibited goods remain prohibited, whatever the speed; see the <a href="/policies/prohibited-and-restricted-items/">prohibited and restricted items</a> page.</p>
 <h2>Things to know before you book</h2>
 <ul>
-<li>Book early in the day and have the parcel ready, sealed and labelled before our executive arrives.</li>
+<li>Book early in the day and have the parcel ready, sealed and labelled before the pickup partner arrives.</li>
 <li>Provide a reachable phone number for the receiver, along with a full address and a landmark.</li>
 <li>Deliveries to offices usually depend on working hours, so mention the contact person and floor.</li>
 <li>If your route does not offer a defined time, <a href="/services/domestic-express/">Domestic Express</a> is the nearest alternative.</li>
@@ -191,12 +191,12 @@ SERVICES = [
             "Air or surface options by route",
         ],
         "body": """
-<p>Documents are often the most important thing a person ever ships, and they are usually hard to replace. Document Courier is meant for agreements, property papers, certificates, passports sent for visa work, tender files, cheque books and similar paperwork. {{BIZ}} is an independent third-party booking partner of Blue Dart; the exact service, speed and availability depend on the carrier and your route.</p>
+<p>Documents are often the most important thing a person ever ships, and they are usually hard to replace. Document Courier is meant for agreements, property papers, certificates, passports sent for visa work, tender files, cheque books and similar paperwork. {{BIZ}} is an independent third-party aggregator; the exact service, speed and availability depend on the carrier and your route.</p>
 <h2>How it works</h2>
 <ul>
 <li>Book on the <a href="/book/">booking page</a> by selecting the document category, entering pincodes and an approximate weight.</li>
 <li>Pay online before pickup.</li>
-<li>Our executive collects the sealed envelope and hands you the AWB details.</li>
+<li>A local pickup partner collects the sealed envelope and hands you the AWB details.</li>
 <li>The carrier delivers to the receiver, and proof of delivery, such as a signature or recipient name, is recorded in the tracking trail.</li>
 </ul>
 <p>For important papers, ask the receiver to expect the parcel and be available to sign. This reduces the chance of a failed attempt.</p>
@@ -241,12 +241,12 @@ SERVICES = [
             "Online booking and payment",
         ],
         "body": """
-<p>International Express lets you send documents and parcels from India to addresses in other countries. {{BIZ}} is an independent third-party booking partner of Blue Dart. We take your booking and pickup in India, and the carrier handles export, transit and delivery. Service names, destination coverage and transit times depend entirely on the carrier and the country.</p>
+<p>International Express lets you send documents and parcels from India to addresses in other countries. {{BIZ}} is an independent third-party aggregator. We take your booking and arrange pickup in India through a local pickup partner, and the carrier you select handles export, transit and delivery. Service names, destination coverage and transit times depend entirely on the carrier and the country.</p>
 <h2>How it works</h2>
 <ul>
 <li>Start on the <a href="/book/">booking page</a> and enter the destination country, weight and package size.</li>
 <li>Describe the contents honestly and prepare the paperwork listed below.</li>
-<li>Pay online, and our executive collects the shipment and issues an AWB.</li>
+<li>Pay online, and a local pickup partner collects the shipment and issues an AWB.</li>
 <li>The carrier clears the consignment through Indian export formalities, moves it abroad and delivers after destination customs clearance.</li>
 </ul>
 <h2>Documents and customs</h2>
@@ -264,8 +264,8 @@ SERVICES = [
     },
     {
         "slug": "ecommerce-cod-reverse",
-        "title": "E-commerce, COD & Reverse Pickup",
-        "short": "Shipping support for online sellers, including COD, reverse pickups and weight accuracy.",
+        "title": "E-commerce & Reverse Pickup",
+        "short": "Shipping support for online sellers, including prepaid bookings, reverse pickups and weight accuracy.",
         "icon": "cart",
         "badge": "For Sellers",
         "ideal": [
@@ -276,19 +276,18 @@ SERVICES = [
         ],
         "features": [
             "Forward shipments to customers",
-            "Cash on delivery where available",
+            "Prepaid online bookings (no COD)",
             "Reverse pickup for returns",
             "AWB for every parcel",
             "Tracking links for buyers",
             "Pickup from home or warehouse",
         ],
         "body": """
-<p>Selling online means shipping often, shipping small and handling returns. This service is meant for sellers who send parcels to customers across India, collect payment on delivery for some orders, and need to bring returned goods back. {{BIZ}} is an independent third-party booking partner of Blue Dart, so features, service names and coverage depend on the carrier and your route.</p>
+<p>Selling online means shipping often, shipping small and handling returns. This service is meant for sellers who send parcels to customers across India and need to bring returned goods back. {{BIZ}} is an independent third-party aggregator, so features, service names and coverage depend on the carrier you select and your route. All bookings are prepaid; cash on delivery (COD) is not available.</p>
 <h2>How it works</h2>
 <ul>
 <li><strong>Forward shipments:</strong> book each order on the <a href="/book/">booking page</a>, pay online and hand over the parcel at pickup. Each parcel gets an AWB that you can share with your customer.</li>
-<li><strong>Cash on delivery (COD):</strong> where the route supports it, the carrier collects the order value from the buyer at the door. COD is not available to every pincode, and it must be arranged at booking.</li>
-<li><strong>COD remittance:</strong> collected amounts are settled to the seller after the carrier's own remittance cycle, which can take several working days. The timing depends on the carrier, not on {{BIZ}}, so plan your cash flow with that in mind.</li>
+<li><strong>Prepaid only:</strong> we do not offer cash on delivery (COD). Freight is paid online at booking, so there is no COD collection or remittance to wait for.</li>
 <li><strong>Reverse pickup:</strong> for a return or exchange, the carrier can collect the parcel from your customer and bring it back to you, where the pincode is serviceable.</li>
 </ul>
 <h2>Weight accuracy</h2>
@@ -325,7 +324,7 @@ SERVICES = [
             "GST invoices for input credit",
         ],
         "body": """
-<p>If your business ships every week or every day, booking one parcel at a time is inefficient. Corporate &amp; Bulk Contracts give regular shippers a structured arrangement with {{BIZ}}, an independent third-party booking partner of Blue Dart. Terms are discussed individually, and services, coverage and service names remain subject to the carrier and the routes you use.</p>
+<p>If your business ships every week or every day, booking one parcel at a time is inefficient. Corporate &amp; Bulk Contracts give regular shippers a structured arrangement with {{BIZ}}, an independent third-party courier aggregator. Terms are discussed individually, and services, coverage and service names remain subject to the carrier and the routes you use.</p>
 <h2>How it works</h2>
 <ul>
 <li><strong>Tell us about your shipping:</strong> share your typical volumes, destinations, weights, package types and pickup locations.</li>

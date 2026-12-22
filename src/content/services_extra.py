@@ -21,12 +21,12 @@ SERVICES_EXTRA = [
             "Quoted per shipment by {{BIZ}}",
         ],
         "body": """
-<p>Dart Apex is Blue Dart's air cargo service for commercial shipments of 10 kg and above. As published by the carrier, it offers door-to-door, day-definite air delivery and suits time-bound consignments that need regulatory clearance or special handling. {{BIZ}} is an independent third-party booking partner of Blue Dart, operated by {{LEGAL}}, and we arrange Dart Apex bookings for you where the carrier makes it available.</p>
+<p>Dart Apex is Blue Dart's air cargo service for commercial shipments of 10 kg and above. As published by the carrier, it offers door-to-door, day-definite air delivery and suits time-bound consignments that need regulatory clearance or special handling. {{BIZ}} is an independent third-party aggregator operated by {{LEGAL}}, and we arrange Dart Apex bookings for you where the carrier makes it available.</p>
 <h2>What the service offers</h2>
 <ul>
 <li><strong>Delivery modes:</strong> door-to-door, airport-to-door and door-to-airport, at major airports including Chennai, Bengaluru, Mumbai, Delhi, Kolkata, Hyderabad and Ahmedabad.</li>
 <li><strong>Dart Apex 1200:</strong> a variant that offers delivery by 12:00 on the next possible business day on select pin codes.</li>
-<li><strong>Payment options:</strong> COD, DOD and FOD may be available for eligible accounts, subject to carrier approval.</li>
+<li><strong>Payment options:</strong> as published by the carrier, other payment options may exist for eligible carrier accounts. Bookings through {{BIZ}} are prepaid online.</li>
 <li><strong>Insurance:</strong> insurance arrangements are available; ask us what applies to your goods before you book.</li>
 <li><strong>Clearance and visibility:</strong> single-window clearance, real-time tracking and free proof of delivery on request.</li>
 </ul>
@@ -65,7 +65,7 @@ SERVICES_EXTRA = [
             "Availability confirmed before booking",
         ],
         "body": """
-<p>Some freight does not fit a standard parcel product. It may be too urgent, too large or too valuable for ordinary handling. For these cases {{BIZ}} can look at wider air cargo options through the carrier and its partners. Availability and pricing are quote-only and depend on the carrier, the airline and the route, so nothing here is a standing rate or a promise.</p>
+<p>Some freight does not fit a standard parcel product. It may be too urgent, too large or too valuable for ordinary handling. For these cases {{BIZ}} can look at wider air cargo options through the carriers and their partners. Availability and pricing are quote-only and depend on the carrier, the airline and the route, so nothing here is a standing rate or a promise.</p>
 <h2>The options in plain terms</h2>
 <ul>
 <li><strong>Airport-to-airport:</strong> the cargo is flown between two airports, and you or your agent handle drop-off at the origin airport and collection at the destination. It removes the pickup and delivery legs, which can suit senders who already have ground arrangements.</li>
@@ -99,14 +99,14 @@ SERVICES_EXTRA = [
         ],
         "features": [
             "Surface parcel movement",
-            "Pallet movement, including Blue Dart Express Pallet",
+            "Pallet movement, including carrier pallet services",
             "Part-truck and full-truck loads",
             "Arranged via the carrier or transport partners",
             "Packing and loading guidance",
             "Quote-based pricing",
         ],
         "body": """
-<p>Road is the backbone of Indian freight, and it is usually the sensible choice for heavy, bulky or non-urgent goods. {{BIZ}} can arrange several road options through the carrier and through transport partners: surface parcels, pallets, part-truck loads and full-truck loads. Express Pallet is a Blue Dart service name; other options may be handled by partner transporters. All are quote-based, and transit times are indicative only.</p>
+<p>Road is the backbone of Indian freight, and it is usually the sensible choice for heavy, bulky or non-urgent goods. {{BIZ}} can arrange several road options through the carrier and through transport partners: surface parcels, pallets, part-truck loads and full-truck loads. Express Pallet is a Blue Dart service name, and other options may be handled by partner transporters. All are quote-based, and transit times are indicative only.</p>
 <h2>Choosing the right road option</h2>
 <ul>
 <li><strong>Surface parcel:</strong> cartons and boxes moving by road, suited to regular consignments of moderate weight.</li>
@@ -148,7 +148,7 @@ SERVICES_EXTRA = [
             "Quote-based, per shipment",
         ],
         "body": """
-<p>Sea freight is the usual way to move heavy, bulky goods over long distances at a lower cost than air. Please note clearly that sea freight is <strong>not a Blue Dart product</strong>. {{BIZ}} arranges it through partner freight forwarders and shipping lines, and every booking is quoted per shipment.</p>
+<p>Sea freight is the usual way to move heavy, bulky goods over long distances at a lower cost than air. Please note clearly that sea freight is <strong>separate from the express parcel services of the carriers on our platform</strong>. {{BIZ}} arranges it through partner freight forwarders and shipping lines, and every booking is quoted per shipment.</p>
 <h2>FCL, LCL and when sea makes sense</h2>
 <ul>
 <li><strong>FCL (full container load):</strong> you use a whole container, which suits large volumes and gives you sole use of the box.</li>
@@ -197,7 +197,7 @@ SERVICES_EXTRA = [
             "Quote-only pricing",
         ],
         "body": """
-<p>Temperature Controlled Logistics is a Blue Dart service line for goods that must stay within a set temperature range in transit. It is used for pharmaceuticals, vaccines, laboratory samples, perishables and temperature-sensitive cosmetics. {{BIZ}} is an independent booking partner of Blue Dart, and we can request this service for you where it is available on your route. It is quote-only and availability varies.</p>
+<p>Temperature Controlled Logistics is a Blue Dart service line for goods that must stay within a set temperature range in transit. It is used for pharmaceuticals, vaccines, laboratory samples, perishables and temperature-sensitive cosmetics. {{BIZ}} is an independent third-party aggregator, and we can request this service for you where it is available on your route. It is quote-only and availability varies.</p>
 <h2>What you must tell us at booking</h2>
 <p>Temperature control only works if the carrier knows exactly what is needed. When you request a quote through the <a href="/contact/?service=temperature-controlled-logistics">quote form</a>, state:</p>
 <ul>

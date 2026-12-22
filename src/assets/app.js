@@ -1,4 +1,4 @@
-import { quote, isPin, pinState, isGstin, gstinState, formatINR, zoneFor } from "./pricing.js";
+import { quote, quoteAll, isPin, pinState, formatINR } from "./pricing.js";
 
 const S = window.SSC || {};
 document.documentElement.setAttribute("data-ready", "1");
@@ -10,12 +10,22 @@ const store = {
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const url = (p) => (S.base || "") + p;
-let RATES = null;
+let RATES = null, META = {};
 async function rates() {
   if (RATES) return RATES;
+  if (S.apiOn) {   // live rates edited in the Admin dashboard
+    try { const j = await (await fetch(S.api + "/api/rates")).json(); if (j.ok) { RATES = j.rates; META = j; return RATES; } } catch { /* fall back to the built-in sheet */ }
+  }
   RATES = await (await fetch(url("/assets/rates.json"))).json();
   return RATES;
 }
+(async function announce() {   // optional announcement banner set in Admin > Settings
+  if (!S.apiOn) return;
+  await rates();
+  if (!META.announcement) return;
+  const d = document.createElement("div"); d.className = "annc"; d.setAttribute("role", "status"); d.textContent = META.announcement;
+  document.body.prepend(d);
+})();
 function toast(msg) {
   let t = $(".toast");
   if (!t) { t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.append(t); }
@@ -128,7 +138,7 @@ const authReady = (async function auth() {
       acc.innerHTML = `<h2>Hello, ${esc(me.name || me.email)}</h2><p>${esc(me.email)}</p><h2>Your bookings</h2><div id="bkl">Loading&hellip;</div>`;
       try {
         const j = await (await fetch(S.api + "/api/my-bookings", { credentials: "include" })).json();
-        $("#bkl").innerHTML = j.bookings?.length ? `<div class="cmpwrap"><table class="bk"><thead><tr><th>Ref</th><th>Service</th><th>Route</th><th>Pickup</th><th>Amount</th><th>Status / AWB</th></tr></thead><tbody>${j.bookings.map((b) => `<tr><td>${esc(b.ref)}</td><td>${esc(b.service)}</td><td>${esc(b.from)} &rarr; ${esc(b.to)}</td><td>${esc(b.pickupDate)}</td><td>${formatINR(b.total || 0)}</td><td>${esc(b.status === "paid" ? "Paid" : "Awaiting payment")}${b.awb ? " &middot; " + esc(b.awb) : ""}</td></tr>`).join("")}</tbody></table></div>` : "<p>No bookings yet. <a href=\"" + url("/book/") + "\">Book your first courier</a>.</p>";
+        $("#bkl").innerHTML = j.bookings?.length ? `<div class="cmpwrap"><table class="bk"><thead><tr><th>Ref</th><th>Service</th><th>Route</th><th>Pickup</th><th>Amount</th><th>Status / AWB</th></tr></thead><tbody>${j.bookings.map((b) => `<tr><td>${esc(b.ref)}</td><td>${esc(b.service)}</td><td>${esc(b.from)} &rarr; ${esc(b.to)}</td><td>${esc(b.pickupDate)}</td><td>${formatINR(b.total || 0)}</td><td>${esc(b.status === "created" ? "Awaiting payment" : (b.ship_status || "booked").replace(/_/g, " "))}${b.awb ? " &middot; " + esc(b.awb) : ""}<br><a href="${url("/track/")}?ref=${esc(b.ref)}">Track</a>${b.invoiceToken ? ` &middot; <a target="_blank" rel="noopener" href="${S.api}/api/invoice?ref=${esc(b.ref)}&t=${esc(b.invoiceToken)}">Invoice</a>` : ""}</td></tr>`).join("")}</tbody></table></div>` : "<p>No bookings yet. <a href=\"" + url("/book/") + "\">Book your first courier</a>.</p>";
       } catch { $("#bkl").textContent = "Could not load bookings right now."; }
     }
   }
@@ -166,33 +176,47 @@ async function lookupPin(pin, out) {
   } catch { /* free public API may be offline - the built-in PIN table is used */ }
 }
 
-/* ------------------------------------------------------------ quick quote (home) */
+/* ------------------------------------------------------------ courier comparison helpers */
+function offersHTML(res, sel) {
+  if (!res.offers.length) return `<div class="notice warn">${esc(res.skipped[0]?.reason || "No courier is available for this parcel and route. Please contact us for a quote.")}</div>`;
+  return res.offers.map((o) => `<label class="offer${o.service === sel ? " on" : ""}"><input type="radio" name="offer" value="${esc(o.service)}"${o.service === sel ? " checked" : ""}>
+    <span class="o1"><b>${esc(o.courierName)}</b> <small>${esc(o.serviceLabel)}</small>${o.tag ? `<em class="tg">${o.tag}</em>` : ""}</span><span class="o2">${esc(o.eta)}</span><span class="o3">${formatINR(o.total)}</span></label>`).join("");
+}
+function compareTable(res, v) {
+  if (!res.offers.length) return `<div class="notice warn">${esc(res.skipped[0]?.reason || "No courier is available for this parcel and route.")}</div>`;
+  return `<div class="cmplist">${res.offers.map((o) => `<details class="cmprow"><summary><span class="o1"><b>${esc(o.courierName)}</b> <small>${esc(o.serviceLabel)}</small>${o.tag ? `<em class="tg">${o.tag}</em>` : ""}</span><span class="o2">${esc(o.eta)}</span><span class="o3">${formatINR(o.total)}</span></summary>
+    ${breakdownHTML(o)}<a class="btn primary sm" href="${url("/book/")}?svc=${esc(o.service)}&from=${esc(v.fromPin)}&to=${esc(v.toPin)}&w=${esc(v.weight)}">Book with ${esc(o.courierName)}</a></details>`).join("")}</div>
+    <p class="hint">Prices include freight, fuel surcharge, pickup fee and GST. Tap a row for the full breakdown.</p>`;
+}
+
+/* ------------------------------------------------------------ quick compare (home) */
 (async function quick() {
   const f = $("#quick"); if (!f) return;
-  const R = await rates(); populateServices(f.svc, R);
+  const R = await rates();
   const out = $("#qres");
   f.addEventListener("submit", (e) => {
     e.preventDefault();
-    const q = quote(R, { service: f.svc.value, fromPin: f.fromPin.value, toPin: f.toPin.value, weight: f.weight.value }, S.supplierState);
-    if (!q.ok) { out.innerHTML = `<span style="color:var(--err)">${esc(q.errors[0])}</span>`; return; }
-    out.innerHTML = `Estimate: <span class="grad-text">${formatINR(q.total)}</span> <small>incl. GST &middot; <a href="${url("/book/")}?svc=${q.service}&from=${esc(f.fromPin.value)}&to=${esc(f.toPin.value)}&w=${esc(f.weight.value)}">Book this shipment &rarr;</a></small>`;
+    const v = { fromPin: f.fromPin.value, toPin: f.toPin.value, weight: f.weight.value };
+    const res = quoteAll(R, v, S.supplierState);
+    if (!res.offers.length) { out.innerHTML = `<span style="color:var(--err)">${esc(res.skipped[0]?.reason || "No courier available for this route.")}</span>`; return; }
+    out.innerHTML = `<div class="cmplist mini">${res.offers.slice(0, 3).map((o) => `<a class="cmprow" href="${url("/book/")}?svc=${esc(o.service)}&from=${esc(v.fromPin)}&to=${esc(v.toPin)}&w=${esc(v.weight)}"><span class="o1"><b>${esc(o.courierName)}</b> <small>${esc(o.serviceLabel)}</small>${o.tag ? `<em class="tg">${o.tag}</em>` : ""}</span><span class="o3">${formatINR(o.total)}</span></a>`).join("")}</div><small>incl. GST &middot; <a href="${url("/calculator/")}?from=${esc(v.fromPin)}&to=${esc(v.toPin)}&w=${esc(v.weight)}">See all ${res.offers.length} couriers &rarr;</a></small>`;
   });
 })();
 
-/* ------------------------------------------------------------ calculator page */
+/* ------------------------------------------------------------ comparison page */
 (async function calc() {
   const f = $("#calc"); if (!f) return;
-  const R = await rates(); populateServices(f.svc, R);
+  const R = await rates();
   const out = $("#calcout");
   const p = new URLSearchParams(location.search);
-  if (p.get("svc")) f.svc.value = p.get("svc");
+  if (p.get("from")) f.fromPin.value = p.get("from");
+  if (p.get("to")) f.toPin.value = p.get("to");
+  if (p.get("w")) f.weight.value = p.get("w");
   const run = () => {
-    const v = readFields(f, ["svc", "fromPin", "toPin", "weight", "l", "b", "h", "declared", "insure", "gstin"]);
-    if (!v.fromPin && !v.toPin) { out.innerHTML = '<div class="notice info">Enter PIN codes and weight to see an instant, itemised estimate with GST.</div>'; return; }
-    const q = quote(R, { service: v.svc, fromPin: v.fromPin, toPin: v.toPin, weight: v.weight, l: v.l, b: v.b, h: v.h, declared: v.declared, insurance: v.insure, gstin: v.gstin }, S.supplierState);
-    if (!q.ok) { out.innerHTML = `<div class="notice warn">${q.errors.map(esc).join("<br>")}</div>`; return; }
-    out.innerHTML = breakdownHTML(q) + (q.ewayBillNeeded ? `<div class="notice warn"><b>E-way bill:</b> declared value is above Rs ${R.ewb_threshold.toLocaleString("en-IN")}. See our <a href="${url("/e-way-bill/")}">free e-way bill guide</a>.</div>` : "") +
-      `<a class="btn primary" href="${url("/book/")}?svc=${q.service}&from=${esc(v.fromPin)}&to=${esc(v.toPin)}&w=${esc(v.weight)}">Book now</a>`;
+    const v = readFields(f, ["mode", "fromPin", "toPin", "weight", "l", "b", "h", "declared", "insure", "gstin"]);
+    if (!v.fromPin && !v.toPin) { out.innerHTML = '<div class="notice info">Enter PIN codes and weight to compare every courier with GST.</div>'; return; }
+    const res = quoteAll(R, { fromPin: v.fromPin, toPin: v.toPin, weight: v.weight, l: v.l, b: v.b, h: v.h, declared: v.declared, insurance: v.insure, gstin: v.gstin }, S.supplierState, { mode: v.mode });
+    out.innerHTML = compareTable(res, v) + (res.offers[0]?.ewayBillNeeded ? `<div class="notice warn"><b>E-way bill:</b> declared value is above Rs ${R.ewb_threshold.toLocaleString("en-IN")}. See our <a href="${url("/e-way-bill/")}">free e-way bill guide</a>.</div>` : "");
   };
   f.addEventListener("input", run); f.addEventListener("submit", (e) => { e.preventDefault(); run(); }); run();
 })();
@@ -217,24 +241,50 @@ async function lookupPin(pin, out) {
 (function track() {
   const f = $("#trackf"); if (!f) return;
   const out = $("#trackout");
+  const p = new URLSearchParams(location.search);
+  if (p.get("ref")) f.ref.value = p.get("ref");
+  const show = (j) => {
+    const ev = (j.events || []).map((x) => `<li><b>${esc(x.status || "")}</b>${x.at ? ` <small>${esc(String(x.at).replace("T", " ").slice(0, 16))}</small>` : ""}${x.note ? `<br><span>${esc(x.note)}</span>` : ""}</li>`).join("");
+    out.innerHTML = `<div class="notice ok"><b>${esc(j.statusLabel || "In transit")}</b>${j.courier ? ` &middot; ${esc(j.courier)}${j.service ? " " + esc(j.service) : ""}` : ""}${j.from ? `<br>${esc(j.from)} &rarr; ${esc(j.to)}` : ""}${j.pickup ? `<br>Pickup: ${esc(j.pickup)}` : ""}${j.partner ? `<br>Pickup partner: ${esc(j.partner)}` : ""}${j.awb ? `<br>Waybill (AWB): <b>${esc(j.awb)}</b>` : ""}</div>
+      ${ev ? `<ol class="tl">${ev}</ol>` : ""}${j.carrierTrackUrl ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="${esc(j.carrierTrackUrl)}">Open ${esc(j.courier)} tracking</a>` : ""}`;
+  };
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const awb = f.awb.value.replace(/\s+/g, "");
-    if (!/^[A-Za-z0-9]{8,20}$/.test(awb)) { out.innerHTML = '<div class="notice bad">Please enter a valid waybill (AWB) number - 8 to 20 letters/digits.</div>'; return; }
+    const v = f.ref.value.replace(/\s+/g, ""), ph = f.phone.value.replace(/\D/g, "");
+    const isRef = /^FW/i.test(v);
+    if (!/^[A-Za-z0-9]{8,24}$/.test(v)) { out.innerHTML = '<div class="notice bad">Please enter your booking reference (starts with FW) or a waybill (AWB) number.</div>'; return; }
+    if (isRef && ph.length !== 4) { out.innerHTML = '<div class="notice bad">For a booking reference, also enter the last 4 digits of the sender or receiver mobile number.</div>'; return; }
     if (S.apiOn) {
       out.innerHTML = '<div class="notice info">Fetching latest status&hellip;</div>';
       try {
-        const r = await fetch(S.api + "/api/track?awb=" + encodeURIComponent(awb));
-        const j = await r.json();
-        if (j.ok && j.events?.length) {
-          out.innerHTML = `<div class="notice ok"><b>${esc(j.status || "In transit")}</b></div><ol>${j.events.map((x) => `<li><b>${esc(x.date || "")}</b> ${esc(x.location || "")} - ${esc(x.desc || "")}</li>`).join("")}</ol>`;
-          return;
-        }
+        const j = await (await fetch(S.api + "/api/track?" + (isRef ? `ref=${encodeURIComponent(v)}&phone=${ph}` : `awb=${encodeURIComponent(v)}`))).json();
+        if (j.ok) { show(j); return; }
+        if (isRef) { out.innerHTML = `<div class="notice bad">${esc(j.error || "Booking not found.")}</div>`; return; }
       } catch { /* fall through to carrier link */ }
     }
-    try { await navigator.clipboard.writeText(awb); } catch { /* ignore */ }
-    out.innerHTML = `<div class="notice info">AWB <b>${esc(awb)}</b> copied. Live tracking opens on the carrier's official page - paste the number there.</div>
-      <a class="btn primary" target="_blank" rel="noopener" href="${esc(S.trackUrl)}">Open Blue Dart tracking</a>`;
+    try { await navigator.clipboard.writeText(v); } catch { /* ignore */ }
+    out.innerHTML = `<div class="notice info">AWB <b>${esc(v)}</b> copied. Live tracking opens on the carrier's official page - paste the number there.</div><div class="hero-cta">${Object.values(S.carriers || {}).filter((c) => c.t).slice(0, 6).map((c) => `<a class="btn ghost sm" target="_blank" rel="noopener" href="${esc(c.t)}">${esc(c.n)}</a>`).join("")}</div>`;
+  });
+  if (p.get("ref") && f.phone) f.phone.focus();
+})();
+
+/* ------------------------------------------------------------ partner application */
+(function partner() {
+  const f = $("#partnerf"); if (!f) return;
+  const out = $("#pout");
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = readFields(f, ["name", "phone", "email", "shop", "address", "city", "gst", "pins", "experience"]);
+    if (!d.name || !/^[6-9]\d{9}$/.test(d.phone.replace(/\D/g, "").slice(-10)) || !d.address || !d.pins) { out.innerHTML = '<div class="notice bad">Please fill name, a valid mobile, address and the PIN codes you serve.</div>'; return; }
+    if (S.apiOn) {
+      try {
+        const j = await (await fetch(S.api + "/api/partner-apply", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(d) })).json();
+        if (j.ok) { f.reset(); out.innerHTML = '<div class="notice ok">Thank you! We have received your application and will call you after reviewing it.</div>'; return; }
+        out.innerHTML = `<div class="notice bad">${esc(j.error || "Could not send")}</div>`; return;
+      } catch { /* fallback */ }
+    }
+    const text = `Partner application - ${S.biz}\nName: ${d.name}\nMobile: ${d.phone}\nShop: ${d.shop}\nAddress: ${d.address}, ${d.city}\nPIN codes: ${d.pins}\nGST: ${d.gst}\nExperience: ${d.experience}`;
+    window.open(`https://wa.me/${S.wa}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   });
 })();
 
@@ -262,7 +312,8 @@ async function lookupPin(pin, out) {
 (async function booking() {
   const f = $("#book"); if (!f) return;
   await authReady;
-  const R = await rates(); populateServices(f.svc, R);
+  const R = await rates();
+  if (META.slots?.length) f.slot.innerHTML = META.slots.map((x) => `<option>${esc(x)}</option>`).join("");
   const p = new URLSearchParams(location.search);
   if (p.get("svc")) f.svc.value = p.get("svc");
   if (p.get("from")) f.fromPin.value = p.get("from");
@@ -296,10 +347,16 @@ async function lookupPin(pin, out) {
     documents: "Documents only - no cash, cheques in bulk, or negotiable instruments inside envelopes unless declared.",
   };
   const live = () => {
-    const v = readFields(f, ["svc", "fromPin", "toPin", "weight", "l", "b", "h", "declared", "insure", "sGstin"]);
+    const v = readFields(f, ["svc", "mode", "fromPin", "toPin", "weight", "l", "b", "h", "declared", "insure", "sGstin"]);
     const tip = $("#ctip"); tip.innerHTML = contentTips[f.ctype.value] ? `<div class="notice info">${esc(contentTips[f.ctype.value])} <a href="${url("/policies/item-wise-shipping-policy/")}">Item-wise policy</a></div>` : "";
     ["from", "to"].forEach((k) => { const el = f[k + "Pin"]; if (el.value.length === 6 && el.dataset.last !== el.value) { el.dataset.last = el.value; lookupPin(el.value, $("#" + k + "Info")); } });
-    const q = quote(R, { service: v.svc, fromPin: v.fromPin, toPin: v.toPin, weight: v.weight, l: v.l, b: v.b, h: v.h, declared: v.declared, insurance: v.insure, gstin: v.sGstin }, S.supplierState);
+    const res = quoteAll(R, { fromPin: v.fromPin, toPin: v.toPin, weight: v.weight, l: v.l, b: v.b, h: v.h, declared: v.declared, insurance: v.insure, gstin: v.sGstin }, S.supplierState, { mode: v.mode });
+    let sel = f.svc.value;
+    if (!res.offers.some((o) => o.service === sel)) sel = res.offers[0]?.service || "";
+    f.svc.value = sel;
+    const haveInput = v.fromPin && v.toPin && v.weight;
+    $("#offers").innerHTML = haveInput ? offersHTML(res, sel) : '<div class="notice info">Enter both PIN codes and the weight to compare couriers.</div>';
+    const q = res.offers.find((o) => o.service === sel) || { ok: false, errors: [res.skipped[0]?.reason || "Enter PIN codes and weight"] };
     last = q;
     const box = $("#sum");
     if (!q.ok) { box.innerHTML = `<div class="notice info">${q.errors.length && (v.fromPin || v.toPin || v.weight) ? q.errors.map(esc).join("<br>") : "Fill in route and weight to see your live price with GST."}</div>`; return; }
@@ -307,7 +364,7 @@ async function lookupPin(pin, out) {
     const ew = $("#ewbox"); const need = q.ewayBillNeeded;
     ew.style.display = need ? "block" : "none";
   };
-  f.addEventListener("input", live); live();
+  f.addEventListener("input", (e) => { if (e.target.name === "offer") f.svc.value = e.target.value; live(); }); live();
 
   function validate(n) {
     let ok = true;
@@ -347,7 +404,7 @@ async function lookupPin(pin, out) {
     };
   }
   function summaryText(pl, q) {
-    return [`*New booking request - ${S.biz}*`, `Service: ${q.serviceLabel} (${q.zone} zone)`, `Route: ${pl.fromPin} (${q.fromState}) -> ${pl.toPin} (${q.toState})`,
+    return [`*New booking request - ${S.biz}*`, `Courier: ${q.courierName} ${q.serviceLabel} (${q.zone} zone)`, `Route: ${pl.fromPin} (${q.fromState}) -> ${pl.toPin} (${q.toState})`,
       `Weight: ${q.chargeableKg} kg charged | Content: ${pl.contentType} | Declared: Rs ${pl.declared}`, pl.ewayBill ? `E-way bill: ${pl.ewayBill}` : "",
       `Sender: ${pl.sender.name}, ${pl.sender.phone}, ${pl.sender.address}`, `Receiver: ${pl.receiver.name}, ${pl.receiver.phone}, ${pl.receiver.address}`,
       `Pickup: ${pl.pickupDate} ${pl.slot}`, `Estimated total (incl. GST): ${formatINR(q.total)}`].filter(Boolean).join("\n");
@@ -356,20 +413,20 @@ async function lookupPin(pin, out) {
     const pl = payload(), q = last;
     $("#review").innerHTML = `<div class="grid g2"><div class="box"><h4>Pickup from</h4><p>${esc(pl.sender.name)}<br>${esc(pl.sender.address)}<br>PIN ${esc(pl.fromPin)} &middot; ${esc(q.fromState)}<br>${esc(pl.sender.phone)}</p></div>
       <div class="box"><h4>Deliver to</h4><p>${esc(pl.receiver.name)}<br>${esc(pl.receiver.address)}<br>PIN ${esc(pl.toPin)} &middot; ${esc(q.toState)}<br>${esc(pl.receiver.phone)}</p></div></div>
-      <p><b>${esc(q.serviceLabel)}</b> &middot; ${q.chargeableKg} kg &middot; pickup ${esc(pl.pickupDate)}, ${esc(pl.slot)}</p>${breakdownHTML(q)}`;
-    const online = !!(S.apiOn && S.rzp);
+      <p><b>${esc(q.courierName)} ${esc(q.serviceLabel)}</b> &middot; ${q.chargeableKg} kg &middot; pickup ${esc(pl.pickupDate)}, ${esc(pl.slot)}</p>${breakdownHTML(q)}`;
+    const online = !!(S.apiOn && S.rzp && META.accepting !== false);
     $("#payBtn").style.display = online ? "" : "none";
     $("#waBtn").style.display = online ? "none" : "";
     $("#modeNote").innerHTML = online
       ? '<div class="notice info">You will pay securely through our payment gateway. Pickup is scheduled only after payment succeeds.</div>'
-      : '<div class="notice warn">Online payment is not switched on yet. Send your booking request on WhatsApp and we will confirm the price and share a payment link before pickup.</div>';
+      : '<div class="notice warn">Online payment is not open right now. Send your booking request on WhatsApp and we will confirm the price and share a payment link before pickup.</div>';
   }
   $("#waBtn").addEventListener("click", () => {
     if (!consentOK()) return;
     const pl = payload(); window.open(`https://wa.me/${S.wa}?text=${encodeURIComponent(summaryText(pl, last))}`, "_blank", "noopener");
   });
   const consentOK = () => {
-    if (!f.agree.checked || !f.noProhibited.checked) { toast("Please accept the terms and the prohibited-items declaration"); return false; }
+    if (!f.agree.checked || !f.noProhibited.checked || !f.consent.checked) { toast("Please accept the terms, the receiver-permission and the prohibited-items declarations"); return false; }
     return true;
   };
   function loadRzp() {
@@ -408,9 +465,9 @@ async function lookupPin(pin, out) {
   });
   function done(v) {
     f.innerHTML = `<div class="success"><svg class="ic" viewBox="0 0 64 64"><circle class="a" cx="32" cy="32" r="26"/><path class="tick" d="M19 33l9 9 18-20" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <h2>Booking confirmed!</h2><p>Your booking reference is <b>${esc(v.ref)}</b>.${v.awb ? ` Waybill (AWB): <b>${esc(v.awb)}</b>.` : " Your waybill number will be shared by SMS/email once the pickup is scheduled."}</p>
-      <p>We have been notified and will collect your parcel in the slot you chose. Keep the invoice copy with the parcel.</p>
-      <a class="btn primary" href="${url("/track/")}">Track shipment</a></div>`;
+      <h2>Booking confirmed!</h2><p>Your booking reference is <b>${esc(v.ref)}</b>.Your waybill number will be shared by e-mail and WhatsApp once the carrier issues it.</p>
+      <p>We have sent a confirmation to your e-mail and WhatsApp number${v.partner ? ` and assigned your local pickup partner (${esc(v.partner)})` : ""}. Keep the invoice copy with the parcel.</p>
+      <a class="btn primary" href="${url("/track/")}?ref=${esc(v.ref)}">Track shipment</a> <a class="btn ghost" target="_blank" rel="noopener" href="${S.api}/api/invoice?ref=${esc(v.ref)}&t=${esc(v.invoiceToken)}">Tax invoice</a></div>`;
     $(".stepper").style.display = "none"; window.scrollTo({ top: 0, behavior: "smooth" });
   }
 })();

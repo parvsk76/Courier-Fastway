@@ -4,10 +4,10 @@ POLICIES_C = [
         "title": "Freight, Cargo & Sea Shipping Policy",
         "description": "Terms for air cargo, road freight, pallets, sea freight (FCL and LCL) and temperature-controlled loads booked via {{BIZ}}, with documents and charges.",
         "updated": "{{UPDATED}}",
-        "body": """<p>This policy applies to heavier and larger consignments booked through {{BIZ}}, operated by {{LEGAL}}. {{BIZ}} is an independent third-party booking partner of Blue Dart and is not Blue Dart. Blue Dart is a trademark of Blue Dart Express Ltd. Please read it together with our other policies before you confirm a freight booking.</p>
+        "body": """<p>This policy applies to heavier and larger consignments booked through {{BIZ}}, operated by {{LEGAL}}. {{BIZ}} is an independent third-party aggregator and booking platform, not owned by or affiliated with any carrier. Carrier names and marks belong to their respective owners. Please read it together with our other policies before you confirm a freight booking.</p>
 
 <h2>Scope</h2>
-<p>This policy covers air cargo, road freight including pallets and truckload movements, sea freight by full container load (FCL) or less than container load (LCL), and temperature-controlled shipments. Sea freight is arranged through partner freight forwarders and shipping lines and is not a Blue Dart product. Parcels and documents sent through standard express services are governed by our <a href="/policies/shipping-and-delivery-policy/">Shipping and Delivery Policy</a>.</p>
+<p>This policy covers air cargo, road freight including pallets and truckload movements, sea freight by full container load (FCL) or less than container load (LCL), and temperature-controlled shipments. Sea freight is arranged through partner freight forwarders and shipping lines and is separate from the express parcel services of the couriers you can compare on our platform. Parcels and documents sent through standard express services are governed by our <a href="/policies/shipping-and-delivery-policy/">Shipping and Delivery Policy</a>.</p>
 
 <h2>Quotes and written confirmation</h2>
 <p>Freight bookings are quote-based. The quote depends on the goods, weight, volume, route, mode and timing, and it is valid only for the period stated. A booking is confirmed only when we confirm it in writing by email or message. Changes in weight, dimensions, cargo description or destination after the quote may change the charges.</p>
