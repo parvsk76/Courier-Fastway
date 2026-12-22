@@ -1,5 +1,5 @@
 // Fastway Courier - backend: Cloudflare Pages worker (advanced mode) + D1 database. Same domain as the site.
-// Public : /api/rates /api/order /api/verify /api/razorpay-webhook /api/contact /api/partner-apply /api/track /api/invoice
+// Public : /api/rates /api/order /api/verify /api/razorpay-webhook /api/contact /api/partner-apply /api/track /api/invoice /api/label
 //          /api/auth/google /api/me /api/logout /api/my-bookings
 // Admin  : /api/admin/*  (Google-verified e-mails listed in ADMIN_EMAILS only)      Partner: /api/partner/*  (active partner e-mails)
 // Secrets live in Cloudflare Pages > Settings > Variables and Secrets - see SETUP.md. Nothing secret is in the website.
@@ -209,7 +209,7 @@ async function notifyAfterPaid(env, b, partner) {
     const pt = `NEW PICKUP ${b.ref}\nCourier: ${b.courier_name} (${b.service_label})\nPickup: ${b.pickup_date} ${b.slot}\nFrom: ${b.customer_name}, ${b.customer_phone}\n${b.customer_address}, PIN ${b.from_pin}\nTo: ${b.to_state} (${b.to_pin})\nWeight (declared): ${b.weight} kg | Content: ${b.content_type} | Declared value: Rs ${b.declared}\n${b.ewaybill ? "E-way bill: " + b.ewaybill + "\n" : ""}${b.notes ? "Notes: " + b.notes + "\n" : ""}Check the parcel is packed, weigh it, check for prohibited items, then update status in ${CONF.site}/admin/ (sign in with ${partner.email || "your registered Google account"}).`;
     jobs.push(sendTelegram(env, partner.telegram_chat, pt), sendMail(env, partner.email, `New pickup ${b.ref} - ${b.pickup_date}`, pt, b.ref), sendWhatsApp(env, partner.phone, env.WA_TPL_PARTNER || "pickup_assigned", [partner.name, b.ref, b.pickup_date + " " + b.slot, b.customer_phone], b.ref));
   }
-  const cust = `Hello ${b.customer_name},\n\nYour booking ${b.ref} is confirmed and paid (${rupees(b.total)}).\nCarrier: ${b.courier_name} - ${b.service_label}\nPickup: ${b.pickup_date}, ${b.slot}\n${partner ? `Local pickup partner: ${partner.name}, ${partner.phone}\n` : "Our team will confirm your pickup person shortly.\n"}\nTrack your parcel: ${trackLink(b.ref)}\n(Use the last 4 digits of your mobile number when asked.)\nTax invoice: ${inv}\n\nPlease pack the parcel securely and keep the invoice copy with it.\nThank you for choosing ${CONF.name}.`;
+  const cust = `Hello ${b.customer_name},\n\nYour booking ${b.ref} is confirmed and paid (${rupees(b.total)}).\nCarrier: ${b.courier_name} - ${b.service_label}\nPickup: ${b.pickup_date}, ${b.slot}\n${partner ? `Local pickup partner: ${partner.name}, ${partner.phone}\n` : "Our team will confirm your pickup person shortly.\n"}\nTrack your parcel: ${trackLink(b.ref)}\n(Use the last 4 digits of your mobile number when asked.)\nTax invoice: ${inv}\nShipping label (print and paste on the parcel): ${inv.replace('/api/invoice','/api/label')}\n\nPlease pack the parcel securely and keep the invoice copy with it.\nThank you for choosing ${CONF.name}.`;
   jobs.push(sendMail(env, b.customer_email, `Booking confirmed ${b.ref} - ${CONF.name}`, cust, b.ref),
     sendWhatsApp(env, b.customer_phone, env.WA_TPL_CONFIRM || "booking_confirmed", [b.customer_name, b.ref, b.courier_name, b.pickup_date + " " + b.slot, trackLink(b.ref)], b.ref));
   if (b.receiver_email || b.receiver_phone) {
@@ -400,6 +400,41 @@ function invoiceHtml(b, credit) {
 <p><b>Amount in words:</b> ${esc(amountWords(credit ? b.refund : b.total))}</p><p><small>Total GST: Rs ${(tax / 100).toFixed(2)}. Reverse charge: No. ${b.payment_id ? "Payment ref: " + esc(b.payment_id) + " (" + esc(b.payment_mode) + ")." : ""}<br>This is a computer-generated document and needs no signature. Courier services are provided subject to the selected carrier's conditions of carriage and our Terms at ${esc(CONF.site)}/policies/terms-and-conditions/. Disputes: ${esc(CONF.city)} jurisdiction.</small></p></div></body></html>`;
 }
 
+// ---------------------------------------------------------------- shipping label (Code 128 barcode) + tax invoice
+const C128 = "212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,114131,311141,411131,211412,211214,211232,2331112".split(",");
+/** Code 128 (subset B) barcode as inline SVG. Printable ASCII only. */
+function code128Svg(text, h = 64) {
+  const str = String(text).replace(/[^\x20-\x7e]/g, "").slice(0, 40) || "-";
+  const codes = [104]; let sum = 104;
+  [...str].forEach((ch, i) => { const v = ch.charCodeAt(0) - 32; codes.push(v); sum += v * (i + 1); });
+  codes.push(sum % 103, 106);
+  let x = 10, bars = ""; // 10-module quiet zone each side
+  for (const c of codes) {
+    const w = C128[c];
+    for (let i = 0; i < w.length; i++) { const n = +w[i]; if (i % 2 === 0) bars += `<rect x="${x}" y="0" width="${n}" height="${h}"/>`; x += n; }
+  }
+  const W = x + 10;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" class="bc" role="img" aria-label="Barcode ${esc(str)}"><rect width="${W}" height="${h}" fill="#fff"/><g fill="#000" shape-rendering="crispEdges">${bars}</g></svg>`;
+}
+function labelHtml(b) {
+  const awb = b.awb ? String(b.awb) : "", codeTxt = awb || b.ref;
+  const addr = (a, pin, st) => `${esc(a)}<br>PIN <b>${esc(pin)}</b>, ${esc(st)}`;
+  const label = `<div class="lbl"><style>
+@page{margin:6mm}.lbl{width:100mm;margin:12px auto;border:2px solid #000;font:12px/1.35 Arial,sans-serif;color:#000;background:#fff;page-break-inside:avoid}.lbl>div{padding:6px 8px;border-bottom:1.5px solid #000}.lbl>div:last-child{border-bottom:0}
+.lbl .t{display:flex;justify-content:space-between;align-items:center;gap:8px}.lbl .cr{font-size:16px;font-weight:800}.lbl .pp{border:2px solid #000;padding:2px 8px;font-weight:800;font-size:13px;white-space:nowrap}
+.lbl .bc{display:block;width:100%;height:54px;margin:4px 0 2px}.lbl .no{text-align:center;font-weight:800;font-size:15px;letter-spacing:.08em;word-break:break-all}.lbl .sm{font-size:10.5px}.lbl .big{font-size:13px}.lbl .grid{display:flex;gap:6px}.lbl .grid>*{flex:1}
+.lbl .pend{background:#fff3cd;border:1px dashed #a07400;padding:2px 6px;font-size:10.5px;margin-top:3px}@media print{.lbl{margin:0 auto}}</style>
+<div class="t"><span class="cr">${esc(b.courier_name)}</span><span class="pp">PREPAID</span></div>
+<div><div class="sm">${esc(b.service_label)} &middot; ${esc(b.mode || "")}</div>${code128Svg(codeTxt)}<div class="no">${awb ? "AWB " : "Booking ID "}${esc(codeTxt)}</div>${awb ? "" : '<div class="pend">AWB not issued yet - this label carries our booking ID. Reprint after the AWB is added.</div>'}</div>
+<div><div class="sm">DELIVER TO</div><div class="big"><b>${esc(b.receiver_name)}</b> &middot; ${esc(b.receiver_phone)}<br>${addr(b.receiver_address, b.to_pin, b.to_state)}</div></div>
+<div class="grid"><div><div class="sm">WEIGHT</div><b>${esc(b.weight)} kg</b></div><div><div class="sm">CONTENT / VALUE</div><b>${esc(b.content_type)} &middot; Rs ${esc(b.declared)}</b></div><div><div class="sm">PICKUP</div><b>${esc(b.pickup_date)}</b></div></div>
+<div><div class="sm">PICKUP / RETURN ADDRESS</div><div class="sm"><b>${esc(b.customer_name)}</b> &middot; ${esc(b.customer_phone)}<br>${addr(b.customer_address, b.from_pin, b.from_state)}</div></div>
+<div class="grid"><div><div class="sm">ORDER / REF</div>${code128Svg(b.ref, 40)}<div class="no sm">${esc(b.ref)}</div></div><div class="sm"><div>Invoice: <b>${esc(b.invoice_no || "-")}</b></div><div>Date: ${esc(b.invoice_date || "")}</div>${b.ewaybill ? `<div>E-way bill: <b>${esc(b.ewaybill)}</b></div>` : ""}<div>Via ${esc(CONF.name)}</div><div>GSTIN ${esc(CONF.gstin)}</div></div></div></div>`;
+  return invoiceHtml(b, false)
+    .replace(/<title>[^<]*<\/title>/, `<title>Shipping label + tax invoice ${esc(b.ref)}</title>`)
+    .replace('<div class="pg">', label + '<div class="pg" style="page-break-before:always">');
+}
+
 // ---------------------------------------------------------------- tracking
 async function trackHandler(env, url) {
   const ref = clean(url.searchParams.get("ref"), 30).toUpperCase(), phone = (url.searchParams.get("phone") || "").replace(/\D/g, "").slice(-4);
@@ -514,6 +549,14 @@ export default {
         if (!b || !b.invoice_no || !(okTok || okSess)) return new Response("Invoice not found", { status: 404, headers: { "content-type": "text/plain" } });
         const credit = url.searchParams.get("cn") === "1" && b.cn_no;
         return new Response(invoiceHtml(b, credit), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+      }
+      if (P === "/api/label" && M === "GET") {
+        const ref = clean(url.searchParams.get("ref"), 30), b = await q1(env, "SELECT * FROM bookings WHERE ref=?", ref);
+        const t = url.searchParams.get("t") || "", okTok = b && env.SESSION_SECRET && safeEq(await invToken(env, ref), t);
+        let okSess = b && sess && (isAdmin(env, sess.email) || (b.user_email && b.user_email === sess.email));
+        if (b && sess && !okSess && b.partner_id) { const pr = await q1(env, "SELECT id FROM partners WHERE lower(email)=? AND active=1 AND id=?", sess.email, b.partner_id); okSess = !!pr; }
+        if (!b || !b.invoice_no || !(okTok || okSess)) return new Response("Label not found", { status: 404, headers: { "content-type": "text/plain" } });
+        return new Response(labelHtml(b), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
       }
       if (P === "/api/my-bookings" && M === "GET") {
         if (!sess) return json({ ok: false, error: "Not signed in" }, 401, h);

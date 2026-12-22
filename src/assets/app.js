@@ -118,9 +118,10 @@ const authReady = (async function auth() {
   }
   if (slot) {
     if (me) {
-      const first = esc((me.name || me.email).split(" ")[0]);
-      slot.innerHTML = `<div class="acct"><button class="avatar" type="button" aria-haspopup="true" aria-expanded="false">${me.picture ? `<img src="${esc(me.picture)}" alt="" referrerpolicy="no-referrer" width="34" height="34">` : '<span class="ph"><svg class="ic" viewBox="0 0 64 64"><circle class="a" cx="32" cy="22" r="12"/><path class="b" d="M8 58c2-14 12-20 24-20s22 6 24 20z"/></svg></span>'}<span>${first}</span></button>
-        <div class="menu" role="menu"><small>${esc(me.email)}</small><a href="${url("/account/")}" role="menuitem">My bookings</a><a href="${url("/book/")}" role="menuitem">New booking</a><button type="button" id="signout" role="menuitem">Sign out</button></div></div>`;
+      const nm = String(me.name || "").trim(), parts = nm.split(/\s+/).filter(Boolean);
+      const ini = esc(((parts[0] || me.email || "?")[0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase());
+      slot.innerHTML = `<div class="acct"><button class="avatar" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu" title="${esc(nm || me.email)}"><span class="ini">${ini}</span></button>
+        <div class="menu" role="menu"><b class="nm">${esc(nm || "My account")}</b><small>${esc(me.email)}</small><a href="${url("/account/")}" role="menuitem">My bookings</a><a href="${url("/book/")}" role="menuitem">New booking</a><button type="button" id="signout" role="menuitem">Sign out</button></div></div>`;
       const b = $(".avatar", slot), m = $(".menu", slot);
       b.onclick = (e) => { e.stopPropagation(); const o = m.classList.toggle("open"); b.setAttribute("aria-expanded", o); };
       document.addEventListener("click", () => m.classList.remove("open"));
@@ -138,7 +139,7 @@ const authReady = (async function auth() {
       acc.innerHTML = `<h2>Hello, ${esc(me.name || me.email)}</h2><p>${esc(me.email)}</p><h2>Your bookings</h2><div id="bkl">Loading&hellip;</div>`;
       try {
         const j = await (await fetch(S.api + "/api/my-bookings", { credentials: "include" })).json();
-        $("#bkl").innerHTML = j.bookings?.length ? `<div class="cmpwrap"><table class="bk"><thead><tr><th>Ref</th><th>Service</th><th>Route</th><th>Pickup</th><th>Amount</th><th>Status / AWB</th></tr></thead><tbody>${j.bookings.map((b) => `<tr><td>${esc(b.ref)}</td><td>${esc(b.service)}</td><td>${esc(b.from)} &rarr; ${esc(b.to)}</td><td>${esc(b.pickupDate)}</td><td>${formatINR(b.total || 0)}</td><td>${esc(b.status === "created" ? "Awaiting payment" : (b.ship_status || "booked").replace(/_/g, " "))}${b.awb ? " &middot; " + esc(b.awb) : ""}<br><a href="${url("/track/")}?ref=${esc(b.ref)}">Track</a>${b.invoiceToken ? ` &middot; <a target="_blank" rel="noopener" href="${S.api}/api/invoice?ref=${esc(b.ref)}&t=${esc(b.invoiceToken)}">Invoice</a>` : ""}</td></tr>`).join("")}</tbody></table></div>` : "<p>No bookings yet. <a href=\"" + url("/book/") + "\">Book your first courier</a>.</p>";
+        $("#bkl").innerHTML = j.bookings?.length ? `<div class="cmpwrap"><table class="bk"><thead><tr><th>Ref</th><th>Service</th><th>Route</th><th>Pickup</th><th>Amount</th><th>Status / AWB</th></tr></thead><tbody>${j.bookings.map((b) => `<tr><td>${esc(b.ref)}</td><td>${esc(b.service)}</td><td>${esc(b.from)} &rarr; ${esc(b.to)}</td><td>${esc(b.pickupDate)}</td><td>${formatINR(b.total || 0)}</td><td>${esc(b.status === "created" ? "Awaiting payment" : (b.ship_status || "booked").replace(/_/g, " "))}${b.awb ? " &middot; " + esc(b.awb) : ""}<br><a href="${url("/track/")}?ref=${esc(b.ref)}">Track</a>${b.invoiceToken ? ` &middot; <a target="_blank" rel="noopener" href="${S.api}/api/invoice?ref=${esc(b.ref)}&t=${esc(b.invoiceToken)}">Invoice</a> &middot; <a target="_blank" rel="noopener" href="${S.api}/api/label?ref=${esc(b.ref)}&t=${esc(b.invoiceToken)}">Label</a>` : ""}</td></tr>`).join("")}</tbody></table></div>` : "<p>No bookings yet. <a href=\"" + url("/book/") + "\">Book your first courier</a>.</p>";
       } catch { $("#bkl").textContent = "Could not load bookings right now."; }
     }
   }
@@ -467,7 +468,7 @@ function compareTable(res, v) {
     f.innerHTML = `<div class="success"><svg class="ic" viewBox="0 0 64 64"><circle class="a" cx="32" cy="32" r="26"/><path class="tick" d="M19 33l9 9 18-20" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h2>Booking confirmed!</h2><p>Your booking reference is <b>${esc(v.ref)}</b>.Your waybill number will be shared by e-mail and WhatsApp once the carrier issues it.</p>
       <p>We have sent a confirmation to your e-mail and WhatsApp number${v.partner ? ` and assigned your local pickup partner (${esc(v.partner)})` : ""}. Keep the invoice copy with the parcel.</p>
-      <a class="btn primary" href="${url("/track/")}?ref=${esc(v.ref)}">Track shipment</a> <a class="btn ghost" target="_blank" rel="noopener" href="${S.api}/api/invoice?ref=${esc(v.ref)}&t=${esc(v.invoiceToken)}">Tax invoice</a></div>`;
+      <a class="btn primary" href="${url("/track/")}?ref=${esc(v.ref)}">Track shipment</a> <a class="btn ghost" target="_blank" rel="noopener" href="${S.api}/api/invoice?ref=${esc(v.ref)}&t=${esc(v.invoiceToken)}">Tax invoice</a> <a class="btn ghost" target="_blank" rel="noopener" href="${S.api}/api/label?ref=${esc(v.ref)}&t=${esc(v.invoiceToken)}">Shipping label</a></div>`;
     $(".stepper").style.display = "none"; window.scrollTo({ top: 0, behavior: "smooth" });
   }
 })();

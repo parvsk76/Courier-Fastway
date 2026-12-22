@@ -302,10 +302,12 @@ footer.site .contact li{display:flex;gap:10px;align-items:flex-start}footer.site
   .hero .wrap{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:repeat(2,1fr);gap:28px}
   .layout,.bookgrid{grid-template-columns:1fr}aside.side,.summary{position:static}.fgrid{grid-template-columns:1fr 1fr}
 }
-@media(max-width:860px){
+@media(max-width:1100px){
   .navbtn{display:grid;place-items:center}
   nav.main{position:fixed;inset:74px 0 auto 0;background:#fff;flex-direction:column;align-items:stretch;padding:14px 20px 24px;border-bottom:1px solid var(--line);box-shadow:var(--shadow-lg);transform:translateY(-130%);transition:transform .35s;max-height:calc(100vh - 74px);overflow:auto;z-index:50}
   nav.main.open{transform:none}nav.main a{padding:14px}nav.main a.cta{margin:8px 0 0;text-align:center}
+}
+@media(max-width:860px){
   .topbar .grp.l2{display:none}
 }
 @media(max-width:640px){
@@ -365,3 +367,17 @@ details.cmprow[open]{border-color:#6c4dff}details.cmprow .btn{margin-top:10px}
 .annc{background:linear-gradient(90deg,#6c4dff,#ff7a1a);color:#fff;text-align:center;padding:8px 14px;font-weight:600;font-size:.9rem}
 .tl{list-style:none;margin:14px 0;padding:0 0 0 4px;border-left:3px solid #e1dcff}.tl li{padding:0 0 12px 14px;position:relative}.tl li:before{content:"";position:absolute;left:-9px;top:5px;width:12px;height:12px;border-radius:50%;background:#6c4dff}.tl small{color:var(--muted)}
 .hero-cta .btn.sm{margin:2px}
+
+/* v3.1 header: no ugly wrapping, initials avatar */
+header.site .wrap{flex-wrap:nowrap}
+.brand{flex:0 1 auto;min-width:0}.brand>span{min-width:0}.brand b,.brand small{white-space:nowrap}
+nav.main{flex:1 1 auto;justify-content:flex-end;flex-wrap:nowrap;min-width:0}
+nav.main a,.btn.sm{white-space:nowrap}
+nav.main a{padding:9px clamp(7px,.8vw,12px)}
+#authslot{flex:none;display:flex;align-items:center;margin-left:6px}
+@media(max-width:1380px){.brand small{display:none}}
+.avatar{padding:3px;gap:0;width:44px;height:44px;justify-content:center;border-radius:50%;flex:none}
+.avatar .ini{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:800;font-size:.92rem;letter-spacing:.02em;line-height:1;text-transform:uppercase}
+.menu b.nm{display:block;padding:8px 12px 0;color:var(--ink);overflow-wrap:anywhere}
+.menu small{overflow-wrap:anywhere;max-width:260px}
+@media(max-width:1100px){header.site .wrap{gap:8px}#authslot{justify-content:flex-start;padding:6px 14px}}
