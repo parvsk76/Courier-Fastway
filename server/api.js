@@ -92,6 +92,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT, at TEXT, status TEXT, note TEXT, by TEXT)`,
   `CREATE INDEX IF NOT EXISTS ix_e_ref ON events(ref)`,
   `CREATE TABLE IF NOT EXISTS inbox(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, created TEXT, status TEXT, name TEXT, phone TEXT, email TEXT, data TEXT)`,
+  `CREATE TABLE IF NOT EXISTS awb_pool(awb TEXT PRIMARY KEY, courier TEXT, status TEXT, ref TEXT, added TEXT, used TEXT)`,
+  `CREATE INDEX IF NOT EXISTS ix_awb ON awb_pool(courier,status)`,
   `CREATE TABLE IF NOT EXISTS notif_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT, at TEXT, channel TEXT, recipient TEXT, ok INTEGER, info TEXT)`,
 ];
 let schemaReady = false;
@@ -199,17 +201,17 @@ function bookingText(b, paid) {
     b.ewaybill ? `E-way bill: ${b.ewaybill}` : "", `Pickup: ${b.pickup_date} ${b.slot}`, `Sender: ${b.customer_name} ${b.customer_phone} ${b.customer_email}${b.customer_gstin ? " GSTIN " + b.customer_gstin : ""}`,
     `  ${b.customer_address}`, `Receiver: ${b.receiver_name} ${b.receiver_phone}`, `  ${b.receiver_address}`, b.notes ? `Notes: ${b.notes}` : "",
     `Customer paid: ${rupees(b.total)} (GST ${rupees((b.cgst || 0) + (b.sgst || 0) + (b.igst || 0))}; ${b.pos_state})`, `Our cost: ${rupees(b.cost)} | Margin: ${rupees(b.margin)} | Partner commission: ${rupees(b.partner_commission)}`,
-    b.invoice_no ? `Invoice: ${b.invoice_no}` : "", b.partner_name ? `Assigned to: ${b.partner_name}` : "NO LOCAL PARTNER MATCHED - assign one in Admin > Bookings", b.payment_id ? `Payment: ${b.payment_id}` : ""].filter(Boolean).join("\n");
+    b.awb ? `AWB: ${b.awb}` : "AWB: NOT ALLOTTED - upload AWB numbers in Admin > AWB pool (or type one in the booking)", b.invoice_no ? `Invoice: ${b.invoice_no}` : "", b.partner_name ? `Assigned to: ${b.partner_name}` : "NO LOCAL PARTNER MATCHED - assign one in Admin > Bookings", b.payment_id ? `Payment: ${b.payment_id}` : ""].filter(Boolean).join("\n");
 }
 async function notifyAfterPaid(env, b, partner) {
   const tok = await invToken(env, b.ref);
   const inv = `${CONF.site}/api/invoice?ref=${b.ref}&t=${tok}`;
   const jobs = [notifyOwner(env, `PAID BOOKING ${b.ref} - ${b.courier_name} ${rupees(b.total)}`, bookingText(b, true), b.ref)];
   if (partner) {
-    const pt = `NEW PICKUP ${b.ref}\nCourier: ${b.courier_name} (${b.service_label})\nPickup: ${b.pickup_date} ${b.slot}\nFrom: ${b.customer_name}, ${b.customer_phone}\n${b.customer_address}, PIN ${b.from_pin}\nTo: ${b.to_state} (${b.to_pin})\nWeight (declared): ${b.weight} kg | Content: ${b.content_type} | Declared value: Rs ${b.declared}\n${b.ewaybill ? "E-way bill: " + b.ewaybill + "\n" : ""}${b.notes ? "Notes: " + b.notes + "\n" : ""}Check the parcel is packed, weigh it, check for prohibited items, then update status in ${CONF.site}/admin/ (sign in with ${partner.email || "your registered Google account"}).`;
+    const pt = `NEW PICKUP ${b.ref}\nCourier: ${b.courier_name} (${b.service_label})\nPickup: ${b.pickup_date} ${b.slot}\nFrom: ${b.customer_name}, ${b.customer_phone}\n${b.customer_address}, PIN ${b.from_pin}\nTo: ${b.to_state} (${b.to_pin})\nWeight (declared): ${b.weight} kg | Content: ${b.content_type} | Declared value: Rs ${b.declared}\n${b.ewaybill ? "E-way bill: " + b.ewaybill + "\n" : ""}${b.notes ? "Notes: " + b.notes + "\n" : ""}${b.awb ? "AWB: " + b.awb + "\n" : "AWB: not allotted yet - the admin will add it\n"}Label (print and paste on the parcel): ${inv.replace("/api/invoice", "/api/label")}\nAt pickup: scan the label barcode in ${CONF.site}/admin/ -> Scan pickup (customer is told automatically).\nCheck the parcel is packed, weigh it, check for prohibited items, then update status in ${CONF.site}/admin/ (sign in with ${partner.email || "your registered Google account"}).`;
     jobs.push(sendTelegram(env, partner.telegram_chat, pt), sendMail(env, partner.email, `New pickup ${b.ref} - ${b.pickup_date}`, pt, b.ref), sendWhatsApp(env, partner.phone, env.WA_TPL_PARTNER || "pickup_assigned", [partner.name, b.ref, b.pickup_date + " " + b.slot, b.customer_phone], b.ref));
   }
-  const cust = `Hello ${b.customer_name},\n\nYour booking ${b.ref} is confirmed and paid (${rupees(b.total)}).\nCarrier: ${b.courier_name} - ${b.service_label}\nPickup: ${b.pickup_date}, ${b.slot}\n${partner ? `Local pickup partner: ${partner.name}, ${partner.phone}\n` : "Our team will confirm your pickup person shortly.\n"}\nTrack your parcel: ${trackLink(b.ref)}\n(Use the last 4 digits of your mobile number when asked.)\nTax invoice: ${inv}\nShipping label (print and paste on the parcel): ${inv.replace('/api/invoice','/api/label')}\n\nPlease pack the parcel securely and keep the invoice copy with it.\nThank you for choosing ${CONF.name}.`;
+  const cust = `Hello ${b.customer_name},\n\nYour booking ${b.ref} is confirmed and paid (${rupees(b.total)}).\nCarrier: ${b.courier_name} - ${b.service_label}\nPickup: ${b.pickup_date}, ${b.slot}\n${partner ? `Local pickup partner: ${partner.name}, ${partner.phone}\n` : "Our team will confirm your pickup person shortly.\n"}\n${b.awb ? `Waybill (AWB): ${b.awb} (${b.courier_name})\n` : ""}Track your parcel: ${trackLink(b.ref)}\n(Use the last 4 digits of your mobile number when asked.)\nTax invoice: ${inv}\nShipping label (print and paste on the parcel): ${inv.replace('/api/invoice','/api/label')}\n\nPlease pack the parcel securely and keep the invoice copy with it.\nThank you for choosing ${CONF.name}.`;
   jobs.push(sendMail(env, b.customer_email, `Booking confirmed ${b.ref} - ${CONF.name}`, cust, b.ref),
     sendWhatsApp(env, b.customer_phone, env.WA_TPL_CONFIRM || "booking_confirmed", [b.customer_name, b.ref, b.courier_name, b.pickup_date + " " + b.slot, trackLink(b.ref)], b.ref));
   if (b.receiver_email || b.receiver_phone) {
@@ -323,6 +325,43 @@ async function createOrder(env, req, sess) {
 }
 
 /** Idempotent: the UPDATE only succeeds once, so verify + webhook arriving together can never double-invoice. */
+// ---------------------------------------------------------------- AWB pool: pre-issued waybill numbers per courier, allotted automatically after payment
+async function allocAwb(env, b, by = "system") {
+  if (b.awb) return b.awb;
+  const r = await q1(env, "UPDATE awb_pool SET status='used', ref=?, used=? WHERE awb=(SELECT awb FROM awb_pool WHERE courier=? AND status='free' ORDER BY added, awb LIMIT 1) AND status='free' RETURNING awb", b.ref, new Date().toISOString(), b.courier);
+  if (!r) {
+    await addEvent(env, b.ref, b.ship_status || "booked", `No free ${b.courier_name} AWB in the pool - add numbers in Admin > AWB pool`, by);
+    await bg(notifyOwner(env, `AWB POOL EMPTY: ${b.courier_name}`, `Booking ${b.ref} is paid but has no AWB because the ${b.courier_name} AWB pool is empty.\nUpload numbers in ${CONF.site}/admin/ -> AWB pool. Waiting bookings get their AWB automatically.`, b.ref));
+    return "";
+  }
+  await updateRow(env, "bookings", "ref", b.ref, { awb: r.awb, updated: new Date().toISOString() });
+  await addEvent(env, b.ref, b.ship_status || "booked", `Waybill (AWB) ${r.awb} allotted automatically (${b.courier_name})`, by);
+  const left = await q1(env, "SELECT COUNT(*) n FROM awb_pool WHERE courier=? AND status='free'", b.courier);
+  if (left && left.n <= 10) await bg(notifyOwner(env, `AWB pool low: ${b.courier_name} (${left.n} left)`, `Only ${left.n} free ${b.courier_name} AWB numbers remain. Add more in ${CONF.site}/admin/ -> AWB pool.`, b.ref));
+  return r.awb;
+}
+/** Tell customer, partner and owner that an AWB now exists (used when it is added later, not at payment time). */
+async function announceAwb(env, b) {
+  const tok = await invToken(env, b.ref), lab = `${CONF.site}/api/label?ref=${b.ref}&t=${tok}`;
+  const txt = `AWB ${b.awb} (${b.courier_name}) is now on booking ${b.ref}.\nPickup: ${b.pickup_date} ${b.slot}\nSender: ${b.customer_name} ${b.customer_phone}, ${b.customer_address}, PIN ${b.from_pin}\nPrint the label and paste it on the parcel: ${lab}\nAt pickup, scan the barcode in ${CONF.site}/admin/ -> Scan pickup.`;
+  const jobs = [notifyStatus(env, b, "in_transit_awb", ""), notifyOwner(env, `AWB ${b.awb} added to ${b.ref}`, txt, b.ref)];
+  if (b.partner_id) {
+    const p = await q1(env, "SELECT * FROM partners WHERE id=?", b.partner_id);
+    if (p) jobs.push(sendTelegram(env, p.telegram_chat, txt), sendMail(env, p.email, `AWB ${b.awb} ready - pickup ${b.ref}`, txt, b.ref), sendWhatsApp(env, p.phone, env.WA_TPL_PARTNER || "pickup_assigned", [p.name, b.ref, b.pickup_date + " " + b.slot, b.customer_phone], b.ref));
+  }
+  await Promise.allSettled(jobs);
+}
+async function scanPickup(env, codeIn, pid, by) {
+  const code = clean(codeIn, 40).trim();
+  if (!code) return { ok: false, error: "Scan or type the AWB / booking ID" };
+  const b = await q1(env, "SELECT * FROM bookings WHERE status='paid' AND (awb=? OR upper(ref)=upper(?))", code, code);
+  if (!b || (pid && b.partner_id !== pid)) return { ok: false, error: "No paid booking found for this code, or it is not assigned to you." };
+  const info = { ref: b.ref, awb: b.awb || "", courier: b.courier_name, weight: b.weight, content: b.content_type, sender: b.customer_name, senderPhone: b.customer_phone, to: `${b.receiver_name}, ${b.to_pin} ${b.to_state}` };
+  if (!["booked", "assigned"].includes(b.ship_status)) return { ok: true, already: true, status: STATUS_LABEL[b.ship_status] || b.ship_status, ...info };
+  const r = await updateBooking(env, b.ref, { ship_status: "picked_up", note: `Barcode scanned at pickup by ${by}` }, by, pid || null);
+  return r.ok ? { ok: true, already: false, status: STATUS_LABEL.picked_up, ...info } : r;
+}
+
 async function markPaid(env, ref, paymentId, mode = "razorpay", by = "system") {
   const now = new Date(), today = istDate(now);
   const res = await qr(env, "UPDATE bookings SET status='paid', payment_id=?, payment_mode=?, paid_at=?, invoice_date=?, updated=? WHERE ref=? AND status='created'", paymentId || "", mode, now.toISOString(), today, now.toISOString(), ref);
@@ -335,6 +374,8 @@ async function markPaid(env, ref, paymentId, mode = "razorpay", by = "system") {
   b = await q1(env, "SELECT * FROM bookings WHERE ref=?", ref);
   await addEvent(env, ref, "booked", `Payment received (${mode}). Invoice ${invoiceNo}`, by);
   const partner = await assignPartner(env, b);
+  b = await q1(env, "SELECT * FROM bookings WHERE ref=?", ref);
+  await allocAwb(env, b, by);
   b = await q1(env, "SELECT * FROM bookings WHERE ref=?", ref);
   await bg(notifyAfterPaid(env, b, partner));
   return b;
@@ -484,7 +525,7 @@ async function updateBooking(env, ref, d, by, partnerId) {
   await updateRow(env, "bookings", "ref", ref, upd);
   const nb = await q1(env, "SELECT * FROM bookings WHERE ref=?", ref);
   if (stat && stat !== b.ship_status) { await addEvent(env, ref, stat, clean(d.note, 200), by); await bg(notifyStatus(env, nb, stat, clean(d.note, 200))); }
-  else if (d.awb !== undefined && d.awb !== b.awb && d.awb) { await addEvent(env, ref, b.ship_status, `Waybill (AWB) ${clean(d.awb, 30)} issued by ${nb.courier_name}`, by); await bg(notifyStatus(env, nb, "in_transit_awb", "")); }
+  else if (d.awb !== undefined && d.awb !== b.awb && d.awb) { await addEvent(env, ref, b.ship_status, `Waybill (AWB) ${clean(d.awb, 30)} issued by ${nb.courier_name}`, by); await bg(announceAwb(env, nb)); }
   return { ok: true };
 }
 async function notifyAfterPartnerAssign(env, b, p) {
@@ -504,6 +545,7 @@ async function refund(env, d, by) {
   const cn = `FWC/${fyOf(today)}/${String(n).padStart(5, "0")}`;
   await updateRow(env, "bookings", "ref", b.ref, { status: "refunded", ship_status: "cancelled", refund: b.total, cn_no: cn, cn_date: today, partner_commission: 0, updated: new Date().toISOString() });
   await addEvent(env, b.ref, "cancelled", `Refunded ${rupees(b.total)}${rid ? " (Razorpay " + rid + ")" : " (manual)"}. Credit note ${cn}. ${clean(d.reason, 100)}`, by);
+  if (b.awb) await qr(env, "UPDATE awb_pool SET status='void' WHERE awb=? AND ref=?", b.awb, b.ref);
   const nb = await q1(env, "SELECT * FROM bookings WHERE ref=?", b.ref);
   await bg(Promise.allSettled([sendMail(env, nb.customer_email, `Booking ${nb.ref} cancelled and refunded`, `Hello ${nb.customer_name},\n\nYour booking ${nb.ref} has been cancelled and ${rupees(nb.refund)} is being refunded to your original payment method (usually within 5-7 working days).\nCredit note: ${nb.cn_no}\n\n${CONF.name}, ${CONF.phone}`, nb.ref),
     sendWhatsApp(env, nb.customer_phone, env.WA_TPL_UPDATE || "shipment_update", [nb.customer_name, nb.ref, "Cancelled and refunded", trackLink(nb.ref)], nb.ref)]));
@@ -594,6 +636,7 @@ export default {
             const rows = await qa(env, `SELECT ref,status,ship_status,pickup_date,slot,courier_name,service_label,from_pin,to_pin,to_state,weight,content_type,declared,customer_name,customer_phone,customer_address,receiver_name,receiver_phone,receiver_address,awb,ewaybill,notes,partner_commission FROM bookings WHERE partner_id=? AND status='paid' ORDER BY created DESC LIMIT 200`, pid);
             return json({ ok: true, bookings: rows }, 200, h);
           }
+          if (P === "/api/partner/scan" && M === "POST") { const d = await req.json(); return json(await scanPickup(env, d.code, pid, by), 200, h); }
           if (P === "/api/partner/update" && M === "POST") { const d = await req.json(); return json(await updateBooking(env, clean(d.ref, 30), { ship_status: d.ship_status, awb: d.awb, note: d.note }, by, pid), 200, h); }
           return json({ ok: false, error: "Not found" }, 404, h);
         }
@@ -610,6 +653,40 @@ export default {
           return json({ ok: true, events: await qa(env, "SELECT at,status,note,by FROM events WHERE ref=? ORDER BY id", ref), notifs: await qa(env, "SELECT at,channel,recipient,ok,info FROM notif_log WHERE ref=? ORDER BY id DESC LIMIT 30", ref), invoiceToken: await invToken(env, ref) }, 200, h);
         }
         if (P === "/api/admin/booking-update" && M === "POST") { const d = await req.json(); return json(await updateBooking(env, clean(d.ref, 30), d, by, null), 200, h); }
+        if (P === "/api/admin/scan" && M === "POST") { const d = await req.json(); return json(await scanPickup(env, d.code, null, by), 200, h); }
+        if (P === "/api/admin/awb-pool" && M === "GET") {
+          const counts = await qa(env, "SELECT courier,status,COUNT(*) n FROM awb_pool GROUP BY courier,status");
+          const waiting = await qa(env, "SELECT courier,COUNT(*) n FROM bookings WHERE status='paid' AND (awb IS NULL OR awb='') GROUP BY courier");
+          const recent = await qa(env, "SELECT awb,courier,status,ref,added,used FROM awb_pool ORDER BY COALESCE(used,added) DESC LIMIT 60");
+          return json({ ok: true, counts, waiting, recent, couriers: CONF.couriers.filter((c) => c.status !== "soon").map((c) => ({ id: c.id, name: c.name })) }, 200, h);
+        }
+        if (P === "/api/admin/awb-add" && M === "POST") {
+          const d = await req.json(), courier = clean(d.courier, 30);
+          if (!CONF.couriers.some((c) => c.id === courier)) return json({ ok: false, error: "Choose a courier" }, 200, h);
+          const all = String(d.numbers || "").split(/[\s,;]+/).filter(Boolean), valid = all.filter((x) => /^[A-Za-z0-9-]{6,30}$/.test(x)), good = [...new Set(valid)];
+          if (!good.length) return json({ ok: false, error: "No valid AWB numbers found (6-30 letters/digits, one per line)" }, 200, h);
+          if (good.length > 2000) return json({ ok: false, error: "Add at most 2000 numbers at a time" }, 200, h);
+          const ts = new Date().toISOString(); let added = 0;
+          for (let i = 0; i < good.length; i += 150) {
+            const vals = good.slice(i, i + 150).map((x) => `('${x}','${courier}','free','${ts}')`).join(",");
+            const r = await qr(env, `INSERT OR IGNORE INTO awb_pool(awb,courier,status,added) VALUES ${vals}`);
+            added += r.meta?.changes || 0;
+          }
+          let allotted = 0;
+          const wait = await qa(env, "SELECT * FROM bookings WHERE status='paid' AND courier=? AND (awb IS NULL OR awb='') ORDER BY created LIMIT 200", courier);
+          for (const b of wait) { if (!(await allocAwb(env, b, by))) break; allotted++; await announceAwb(env, await q1(env, "SELECT * FROM bookings WHERE ref=?", b.ref)); }
+          return json({ ok: true, added, duplicates: valid.length - added, invalid: all.length - valid.length, allotted }, 200, h);
+        }
+        if (P === "/api/admin/awb-allot" && M === "POST") {
+          const d = await req.json(), b = await q1(env, "SELECT * FROM bookings WHERE ref=? AND status='paid'", clean(d.ref, 30));
+          if (!b) return json({ ok: false, error: "Paid booking not found" }, 200, h);
+          if (b.awb) return json({ ok: true, awb: b.awb }, 200, h);
+          const awb = await allocAwb(env, b, by);
+          if (!awb) return json({ ok: false, error: `No free ${b.courier_name} AWB. Add numbers in AWB pool.` }, 200, h);
+          await announceAwb(env, await q1(env, "SELECT * FROM bookings WHERE ref=?", b.ref));
+          return json({ ok: true, awb }, 200, h);
+        }
+        if (P === "/api/admin/awb-void" && M === "POST") { const d = await req.json(); await qr(env, "UPDATE awb_pool SET status='void' WHERE awb=? AND status='free'", clean(d.awb, 30)); return json({ ok: true }, 200, h); }
         if (P === "/api/admin/refund" && M === "POST") return json(await refund(env, await req.json(), by), 200, h);
         if (P === "/api/admin/manual-booking" && M === "POST") {
           const d = await req.json(), s = await getSettings(env);

@@ -95,12 +95,25 @@ manually - splitting payments automatically (Razorpay Route) needs separate appr
 
 ## 8. How a booking is fulfilled (honest note)
 
-The website **compares, collects payment, invoices, routes to the local partner, messages the customer and tracks**. Creating the carrier waybill (AWB) with
-Delhivery / Xpressbees / DTDC etc. is done by you or the partner through **your own account with that carrier or aggregator**, and the AWB is typed into
+The website **compares, collects payment, invoices, routes to the local partner, messages the customer and tracks**. Waybill (AWB) numbers are allotted from an **AWB pool** (see 8a). Booking the shipment itself with
+Delhivery / Xpressbees / DTDC etc. is still done by you or the partner through **your own account with that carrier or aggregator**; AWBs can also be typed into
 Admin -> booking -> *Save & notify* (the customer is notified automatically). Fully automatic AWB creation needs each carrier's (or an aggregator's) API
 credentials issued to *your* account and their current API documents; this was **not built**, because I could not verify those APIs here and a wrong guess would
 create wrong shipments. It can be added later per carrier once you have credentials. (The earlier optional Blue Dart auto-booking code was removed for the same reason;
 Blue Dart live tracking by AWB still works if you add `BLUEDART_*` secrets.)
+
+### 8a. Automatic AWB allotment, labels and pickup scan
+
+1. Ask each courier / aggregator account manager for **pre-issued AWB (waybill) numbers** for your account (many carriers give a series or bulk numbers to
+   business accounts; availability and terms differ per carrier - confirm with them).
+2. Admin -> **AWB pool** -> choose the courier -> paste the numbers (one per line) -> *Add to pool*.
+3. From then on, after every paid booking the next free number of that courier is **allotted automatically**. It appears on the customer's label as a text + Code 128
+   barcode, and the customer (e-mail + WhatsApp), the pickup partner (Telegram / e-mail / WhatsApp) and you are told, with the label link.
+4. If a pool is empty the booking still goes through (label shows the booking ID); you get an alert, and the moment you add numbers the waiting bookings get theirs
+   and everybody is notified. You also get an alert when 10 or fewer numbers are left. A refunded booking's AWB is voided, never reused.
+5. At pickup the partner opens `/admin/` -> **Scan pickup**, scans the label barcode (USB / Bluetooth scanner, or the phone camera in Chrome) and the parcel becomes
+   *Picked up*; the customer is notified. Partners only see their own parcels.
+6. Not built: creating the shipment inside the carrier's own system through its API. Numbers in the pool must be ones the carrier has really issued to you.
 
 ## 9. Search Console / SEO
 

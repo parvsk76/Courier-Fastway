@@ -111,7 +111,7 @@ function loginScreen() {
   document.head.append(s);
 }
 
-const TABS = [["dash", "\u{1F4CA}", "Dashboard"], ["book", "\u{1F4E6}", "Bookings"], ["walk", "\u2795", "Walk-in booking"], ["part", "\u{1F91D}", "Partners"], ["rates", "\u{1F4B0}", "Couriers & Rates"], ["gst", "\u{1F9FE}", "GST & Reports"], ["inbox", "\u{1F4E5}", "Inbox"], ["set", "\u2699\uFE0F", "Settings"]];
+const TABS = [["dash", "\u{1F4CA}", "Dashboard"], ["book", "\u{1F4E6}", "Bookings"], ["walk", "\u2795", "Walk-in booking"], ["part", "\u{1F91D}", "Partners"], ["rates", "\u{1F4B0}", "Couriers & Rates"], ["awb", "\u{1F3F7}\uFE0F", "AWB pool"], ["scan", "\u{1F4F7}", "Scan pickup"], ["gst", "\u{1F9FE}", "GST & Reports"], ["inbox", "\u{1F4E5}", "Inbox"], ["set", "\u2699\uFE0F", "Settings"]];
 function shell() {
   root.innerHTML = `<div class="shell"><aside class="side"><div class="brand">${esc(A.biz)}<small>Admin &middot; ${esc(A.legal)}</small></div>${TABS.map(([k, i, n]) => `<button data-t="${k}">${i} ${n}</button>`).join("")}<div class="foot">${esc(st.me.user.email)}<br><a href="${A.base || ""}/" target="_blank">View website</a> &middot; <a href="#" id="so">Sign out</a></div></aside><main id="main"></main></div><div class="drawer" id="drawer"></div>`;
   $$(".side [data-t]").forEach((b) => (b.onclick = () => show(b.dataset.t)));
@@ -119,7 +119,7 @@ function shell() {
 }
 function show(t) {
   st.tab = t; $$(".side [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ({ dash: viewDash, book: viewBookings, walk: viewWalk, part: viewPartners, rates: viewRates, gst: viewGst, inbox: viewInbox, set: viewSettings })[t]();
+  ({ dash: viewDash, book: viewBookings, walk: viewWalk, part: viewPartners, rates: viewRates, awb: viewAwb, scan: viewScan, gst: viewGst, inbox: viewInbox, set: viewSettings })[t]();
 }
 const main = () => $("#main");
 
@@ -235,7 +235,7 @@ async function openBooking(b) {
   <dt>Our cost</dt><dd>${inr(b.cost)} &middot; margin <b>${inr(b.margin)}</b> &middot; partner ${inr(b.partner_commission)} &middot; gateway fee (est.) ${inr(b.gateway_fee)}</dd></dl>
   ${b.status === "created" ? '<div class="notice warn">Not paid yet - status updates unlock after payment.</div>' : `<div class="card" style="margin-top:12px"><h3>Update shipment</h3><div class="row"><div><label>Status</label><select id="ds">${Object.entries(STAT).map(([k, n]) => `<option value="${k}" ${b.ship_status === k ? "selected" : ""}>${n}</option>`).join("")}</select></div><div class="grow"><label>AWB / waybill</label><input id="da" value="${esc(b.awb || "")}" style="width:100%"></div></div>
   <div class="row" style="margin-top:8px"><div class="grow"><label>Pickup partner</label><select id="dp" style="width:100%"><option value="">(none)</option>${st.partners.map((p) => `<option value="${p.id}" ${b.partner_id === p.id ? "selected" : ""}>${esc(p.name)} (${p.commission_pct}%)</option>`).join("")}</select></div><div class="grow"><label>Note to customer (optional)</label><input id="dn" style="width:100%"></div></div>
-  <p><button class="btn" id="dsave">Save &amp; notify customer</button></p></div>`}
+  <p><button class="btn" id="dsave">Save &amp; notify customer</button> ${b.awb ? "" : '<button class="btn ghost" id="dallot" type="button">Allot AWB automatically</button>'}</p></div>`}
   <div class="row"><a class="btn ghost sm" target="_blank" rel="noopener" href="${wa(`Hello ${b.customer_name}, update for your ${A.biz} booking ${b.ref}${b.awb ? " (AWB " + b.awb + ")" : ""}: ${STAT[b.ship_status] || ""}. Track: ${trk}`)}">WhatsApp customer</a>
   ${b.invoice_no ? `<a class="btn ghost sm" target="_blank" href="${API}/api/invoice?ref=${esc(b.ref)}&t=${esc(det.invoiceToken)}">Invoice</a> <a class="btn ghost sm" target="_blank" href="${API}/api/label?ref=${esc(b.ref)}&t=${esc(det.invoiceToken)}">Label + invoice</a>` : ""}${b.cn_no ? `<a class="btn ghost sm" target="_blank" href="${API}/api/invoice?ref=${esc(b.ref)}&t=${esc(det.invoiceToken)}&cn=1">Credit note</a>` : ""}
   ${b.status === "paid" ? '<button class="btn bad sm" id="drefund">Cancel &amp; refund</button>' : ""}</div>
@@ -244,6 +244,8 @@ async function openBooking(b) {
   $("#dx").onclick = () => d.classList.remove("open");
   const save = $("#dsave");
   if (save) save.onclick = async () => { save.disabled = true; const j = await api("/api/admin/booking-update", { ref: b.ref, ship_status: $("#ds").value, awb: $("#da").value, partner_id: $("#dp").value ? +$("#dp").value : null, note: $("#dn").value }); toast(j.ok ? "Saved and customer notified" : j.error || "Failed"); if (j.ok) { d.classList.remove("open"); show(st.tab); } save.disabled = false; };
+  const al = $("#dallot");
+  if (al) al.onclick = async () => { al.disabled = true; const j = await api("/api/admin/awb-allot", { ref: b.ref }); toast(j.ok ? "AWB " + j.awb + " allotted - customer, partner and you are notified" : j.error || "Failed"); if (j.ok) { d.classList.remove("open"); show(st.tab); } al.disabled = false; };
   const rf = $("#drefund");
   if (rf) rf.onclick = async () => { const reason = prompt("Reason for cancellation/refund (shown on the credit note):", "Cancelled by customer before pickup"); if (reason === null) return; if (!confirm(`Refund ${inr(b.total)} for ${b.ref}? A credit note will be issued. This cannot be undone.`)) return; const j = await api("/api/admin/refund", { ref: b.ref, reason }); toast(j.ok ? "Refunded - credit note " + j.cn : j.error || "Failed"); if (j.ok) { d.classList.remove("open"); show(st.tab); } };
 }
@@ -377,9 +379,56 @@ async function viewSettings() {
 }
 
 /* ------------------------------------------------------------------ partner screen */
+/* ------------------------------------------------------------------ pickup scan (USB/Bluetooth scanner types into the box; phone camera optional) */
+function scanBox(host, path) {
+  host.innerHTML = `<div class="card"><h3>Scan pickup</h3><p class="sub" style="margin:0 0 8px">Click the box and scan the label barcode (or type the AWB / booking ID, then Enter). The parcel becomes <b>Picked up</b> and the customer is notified.</p>
+  <div class="row"><div class="grow"><input id="sc" style="width:100%;font-size:1.1rem" placeholder="Scan AWB / booking ID" autocomplete="off" autocapitalize="characters"></div><button class="btn" id="scgo" type="button">Mark picked up</button><button class="btn ghost" id="sccam" type="button" style="display:none">Use camera</button></div>
+  <video id="scv" playsinline muted style="display:none;width:100%;max-width:420px;border-radius:12px;margin-top:10px"></video><div id="sco" style="margin-top:10px"></div></div>`;
+  const inp = $("#sc", host), out = $("#sco", host), vid = $("#scv", host); let busy = false, stream = null, timer = null;
+  const stop = () => { clearInterval(timer); if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; vid.style.display = "none"; };
+  const go = async (code) => {
+    code = String(code || inp.value).trim(); if (!code || busy) return; busy = true;
+    const j = await api(path, { code });
+    out.insertAdjacentHTML("afterbegin", j.ok
+      ? `<div class="notice ${j.already ? "warn" : "ok"}"><b>${j.already ? "Already scanned - status: " + esc(j.status) : "Picked up \u2713"}</b> &middot; ${esc(j.ref)} &middot; AWB ${esc(j.awb || "-")}<br>${esc(j.courier)} &middot; ${esc(j.weight)} kg &middot; ${esc(j.content)}<br>From ${esc(j.sender)} ${esc(j.senderPhone)} &rarr; ${esc(j.to)}</div>`
+      : `<div class="notice bad">${esc(j.error || "Failed")} (${esc(code)})</div>`);
+    inp.value = ""; busy = false; inp.focus();
+  };
+  inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } };
+  $("#scgo", host).onclick = () => go(); inp.focus();
+  if ("BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia) {
+    const cb = $("#sccam", host); cb.style.display = "";
+    cb.onclick = async () => {
+      if (stream) { stop(); return; }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); vid.srcObject = stream; vid.style.display = "block"; await vid.play();
+        const det = new BarcodeDetector({ formats: ["code_128"] });
+        timer = setInterval(async () => { try { const r = await det.detect(vid); if (r[0]) { const c = r[0].rawValue; stop(); go(c); } } catch { /* keep trying */ } }, 350);
+      } catch { toast("Camera not available - use a barcode scanner or type the code"); stop(); }
+    };
+  }
+}
+async function viewScan() { main().innerHTML = `<h1>Scan pickup</h1><p class="sub">For the person collecting parcels. Works with any USB or Bluetooth barcode scanner, or the phone camera in Chrome.</p><div id="scanhost"></div>`; scanBox($("#scanhost"), "/api/admin/scan"); }
+
+async function viewAwb() {
+  const j = await api("/api/admin/awb-pool"); if (!j.ok) { main().innerHTML = `<div class="notice bad">${esc(j.error)}</div>`; return; }
+  const num = (c, s) => (j.counts.find((x) => x.courier === c && x.status === s) || {}).n || 0, wait = (c) => (j.waiting.find((x) => x.courier === c) || {}).n || 0;
+  main().innerHTML = `<h1>AWB pool</h1><p class="sub">Paste the waybill (AWB) numbers your courier account has issued to you. After each payment the next free number of that courier is <b>allotted automatically</b>, printed on the label as a barcode, and sent to the customer, the pickup partner and you. If a pool runs out, paid bookings wait and get their number the moment you add more.</p>
+  <div class="card"><div class="tw"><table><thead><tr><th>Courier</th><th class="r">Free</th><th class="r">Used</th><th class="r">Void</th><th class="r">Paid bookings waiting</th></tr></thead><tbody>${j.couriers.map((c) => `<tr><td>${esc(c.name)}</td><td class="r">${num(c.id, "free") <= 10 ? `<span class="tag bad">${num(c.id, "free")} low</span>` : num(c.id, "free")}</td><td class="r">${num(c.id, "used")}</td><td class="r">${num(c.id, "void")}</td><td class="r">${wait(c.id) ? `<b>${wait(c.id)}</b>` : 0}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="card"><h3>Add AWB numbers</h3><div class="row"><div><label>Courier</label><select id="ac">${j.couriers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></div></div>
+  <label style="margin-top:8px">AWB numbers (one per line, or separated by commas / spaces)</label><textarea id="an" rows="6" style="width:100%" placeholder="e.g.&#10;1234567890&#10;1234567891"></textarea>
+  <p><button class="btn" id="aadd">Add to pool</button></p><div id="amsg"></div></div>
+  <div class="card"><h3>Latest numbers</h3><div class="tw"><table><thead><tr><th>AWB</th><th>Courier</th><th>Status</th><th>Booking</th><th>Date</th></tr></thead><tbody>${j.recent.map((r) => `<tr><td>${esc(r.awb)}</td><td>${esc(r.courier)}</td><td>${esc(r.status)}</td><td>${esc(r.ref || "")}</td><td>${esc(String(r.used || r.added || "").slice(0, 16).replace("T", " "))}</td></tr>`).join("") || '<tr><td colspan="5">Nothing added yet</td></tr>'}</tbody></table></div></div>`;
+  $("#aadd").onclick = async () => {
+    const b = $("#aadd"); b.disabled = true; const r = await api("/api/admin/awb-add", { courier: $("#ac").value, numbers: $("#an").value });
+    $("#amsg").innerHTML = r.ok ? `<div class="notice ok">Added ${r.added}${r.duplicates ? `, ${r.duplicates} already existed` : ""}${r.invalid ? `, ${r.invalid} invalid skipped` : ""}${r.allotted ? `. ${r.allotted} waiting booking(s) got their AWB and were notified.` : "."}</div>` : `<div class="notice bad">${esc(r.error || "Failed")}</div>`;
+    b.disabled = false; if (r.ok) { $("#an").value = ""; setTimeout(viewAwb, 1800); }
+  };
+}
+
 async function partnerView() {
-  root.innerHTML = `<main style="max-width:900px;margin:0 auto"><div class="row" style="justify-content:space-between"><h1>${esc(st.me.partner?.name || "Partner")} - my pickups</h1><button class="btn ghost sm" id="so">Sign out</button></div><p class="sub">Pickups assigned to you. Update the status as you go - the customer is notified automatically.</p><div id="pl"></div></main>`;
-  $("#so").onclick = signOut;
+  root.innerHTML = `<main style="max-width:900px;margin:0 auto"><div class="row" style="justify-content:space-between"><h1>${esc(st.me.partner?.name || "Partner")} - my pickups</h1><button class="btn ghost sm" id="so">Sign out</button></div><p class="sub">Pickups assigned to you. Update the status as you go - the customer is notified automatically.</p><div id="scanhost"></div><div id="pl"></div></main>`;
+  $("#so").onclick = signOut; scanBox($("#scanhost"), "/api/partner/scan");
   const j = await api("/api/partner/bookings");
   $("#pl").innerHTML = (j.bookings || []).map((b) => `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(b.ref)}</b><span class="tag pri">${esc(STAT[b.ship_status] || b.ship_status)}</span></div>
     <dl class="dl"><dt>Pickup</dt><dd>${esc(b.pickup_date)} ${esc(b.slot)}</dd><dt>Sender</dt><dd>${esc(b.customer_name)} <a href="tel:${esc(b.customer_phone)}">${esc(b.customer_phone)}</a><br>${esc(b.customer_address)} (${esc(b.from_pin)})</dd><dt>Parcel</dt><dd>${esc(b.weight)} kg, ${esc(b.content_type)}, Rs ${esc(b.declared)} &middot; ${esc(b.courier_name)} ${esc(b.service_label)}${b.ewaybill ? " &middot; EWB " + esc(b.ewaybill) : ""}</dd><dt>Deliver to</dt><dd>${esc(b.receiver_name)} ${esc(b.receiver_phone)}<br>${esc(b.receiver_address)} (${esc(b.to_pin)}, ${esc(b.to_state)})</dd>${b.notes ? `<dt>Notes</dt><dd>${esc(b.notes)}</dd>` : ""}<dt>Your commission</dt><dd>${inr(b.partner_commission)}</dd></dl>
