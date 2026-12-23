@@ -22,6 +22,7 @@ async function rates() {
 (async function announce() {   // optional announcement banner set in Admin > Settings
   if (!S.apiOn) return;
   await rates();
+  if (META.couriers) $$("[data-cid]").forEach((el) => (el.hidden = !META.couriers.includes(el.dataset.cid)));
   if (!META.announcement) return;
   const d = document.createElement("div"); d.className = "annc"; d.setAttribute("role", "status"); d.textContent = META.announcement;
   document.body.prepend(d);

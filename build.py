@@ -20,6 +20,9 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
 import config as C                                   # noqa: E402
+# Courier companies shown to customers until changed in Admin > Courier partners (override with ENABLED_COURIERS in config.py).
+C.ENABLED_COURIERS = getattr(C, "ENABLED_COURIERS", ["delhivery", "bluedart"])
+C.RATES["couriers_on"] = C.ENABLED_COURIERS
 from icons import (icon, SLUG_ICONS, logo_svg, favicon_svg, maskable_svg, og_svg, hero_scene)  # noqa: E402
 from content.services import SERVICES                # noqa: E402
 from content.faqs import FAQS                        # noqa: E402
@@ -151,7 +154,7 @@ NAV = [("Services", "/services/"), ("Couriers", "/couriers/"), ("Compare Rates",
 
 def header(path):
     links = "".join(f'<a href="{u}"{" aria-current=page" if path.startswith(u) else ""}>{n}</a>' for n, u in NAV)
-    return f'''<div class="topbar"><div class="wrap"><div class="grp"><span class="pill-live"><i></i> Compare 10+ couriers &middot; Pickup from your door</span></div>
+    return f'''<div class="topbar"><div class="wrap"><div class="grp"><span class="pill-live"><i></i> Compare couriers &middot; Pickup from your door</span></div>
 <div class="grp l2"><a href="tel:+{B["phone_raw"]}">{icon("phone")} {esc(B["phone"])}</a><a href="mailto:{esc(B["email"])}">{icon("mail")} {esc(B["email"])}</a><span>{esc(B["hours"])}</span></div></div></div>
 <header class="site"><div class="wrap"><a class="brand" href="/" aria-label="{esc(B["name"])} home">{logo_svg()}<span><b>{esc(B["name"])}</b><small>Compare couriers &middot; {esc(B["tagline_hi"])}</small></span></a>
 <button class="navbtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mainnav">{icon("menu")}</button>
@@ -165,7 +168,7 @@ def footer():
     soc = f'<div class="social">{soc}</div>' if soc else ""
     return f'''<footer class="site"><div class="road" aria-hidden="true"><div class="roadtruck">{icon("truck")}</div></div>
 <div class="wrap"><div class="fgrid"><div><a class="brand" href="/">{logo_svg(gid="lgf")}<span><b>{esc(B["name"])}</b><small>{esc(B["tagline"])}</small></span></a>
-<p style="margin-top:14px">Compare Blue Dart, Delhivery, Xpressbees, DTDC and more in one place. Book online, pay securely and a local pickup partner collects from your doorstep - by air, road and sea.</p><p style="font-size:.88rem;color:#a9abd6">{esc(B["name"])} is operated by <b>{esc(B["legal"])}</b>.</p>
+<p style="margin-top:14px">Compare courier options in one place. Book online, pay securely and a local pickup partner collects from your doorstep - by air, road and sea.</p><p style="font-size:.88rem;color:#a9abd6">{esc(B["name"])} is operated by <b>{esc(B["legal"])}</b>.</p>
 <ul class="contact"><li>{icon("pin")}<span>{esc(B["address"])}</span></li><li>{icon("phone")}<a href="tel:+{B["phone_raw"]}">{esc(B["phone"])}</a> &middot; <a href="tel:+{B["phone2_raw"]}">{esc(B["phone2"])}</a></li><li>{icon("mail")}<a href="mailto:{esc(B["email"])}">{esc(B["email"])}</a></li><li>{icon("clock-small") if False else icon("clock")}<span>{esc(B["hours"])}</span></li></ul>{soc}</div>
 <div><h4>Services</h4><ul>{sv}</ul></div>
 <div><h4>Quick links</h4><ul><li><a href="/book/">Book a courier</a></li><li><a href="/couriers/">Courier companies</a></li><li><a href="/partner/">Become a pickup partner</a></li><li><a href="/calculator/">Rate &amp; GST calculator</a></li><li><a href="/track/">Track shipment</a></li><li><a href="/e-way-bill/">E-way bill help</a></li><li><a href="/guides/">Guides</a></li><li><a href="/faq/">FAQs</a></li><li><a href="/about/">About us</a></li><li><a href="/contact/">Contact</a></li><li><a href="/sitemap/">Sitemap</a></li></ul></div>
@@ -200,7 +203,7 @@ def org_ld():
     sameas = [u for u in C.SOCIAL.values() if u]
     d = {"@context": "https://schema.org", "@type": "LocalBusiness", "@id": SITE + "/#org", "name": B["name"], "legalName": B["legal"], "url": SITE + "/",
          "logo": SITE + "/assets/icons/icon-512.png", "image": SITE + "/assets/icons/og-default.png",
-         "description": "Online courier booking platform: compare Blue Dart, Delhivery, Xpressbees, DTDC and more, pay online and get doorstep pickup by a local partner. GST invoices.",
+         "description": "Online courier booking platform: compare available courier options, pay online and get doorstep pickup by a local partner. GST invoices.",
          "areaServed": {"@type": "Country", "name": "India"}}
     if sameas:
         d["sameAs"] = sameas
@@ -309,9 +312,9 @@ def page_home():
     guides = "".join(guide_card(g, i) for i, g in enumerate(GUIDES[:3]))
     faqs = faq_items(FAQS[:6])
     chips = "".join(f'<li>{icon(i)}{t}</li>' for i, t in [("bolt", "Instant price"), ("shield", "GST-ready invoice"), ("pin", "Doorstep pickup"), ("globe", "India &amp; abroad")])
-    body = f'''<section class="hero"><div class="wrap"><div><span class="eyebrow">{icon("bolt")} Compare 10+ courier companies in one place</span>
+    body = f'''<section class="hero"><div class="wrap"><div><span class="eyebrow">{icon("bolt")} Compare courier options in one place</span>
 <h1>Compare couriers. Book once. <span class="grad-text">We pick up at your door.</span></h1><p class="hi">{esc(B["tagline_hi"])}</p>
-<p class="lead">{esc(B["name"])} lets you compare Blue Dart, Delhivery, Xpressbees, DTDC and more, pick the best price or speed, pay online and get a doorstep pickup from a local partner near you - for documents, parcels, e-commerce orders and cargo, across India.</p>
+<p class="lead">{esc(B["name"])} lets you compare the courier options available on your route, pick the best price or speed, pay online and get a doorstep pickup from a local partner near you - for documents, parcels, e-commerce orders and cargo, across India.</p>
 <div class="hero-cta"><a class="btn primary" href="/book/">{icon("box")} Book a courier</a><a class="btn ghost" href="/calculator/">{icon("calc")} Check price</a></div>
 <ul class="chips">{chips}</ul>
 <form class="quick" id="quick" novalidate><h3>{icon("calc")} Compare prices</h3><div class="qgrid">
@@ -350,7 +353,7 @@ def page_home():
 <p style="text-align:center;margin-top:28px"><a class="btn ghost" href="/faq/">See all FAQs</a></p></div></section>
 <section class="s"><div class="wrap"><div class="band rv"><div><h2>Your next parcel is a two-minute booking away</h2><p>Check the price, pay online and we will be at your door in the slot you choose.</p></div><a class="btn" href="/book/">Book a courier</a></div></div></section>'''
     layout("/", "Compare Courier Prices & Book Online - All India",
-           f"Compare courier prices in India: Blue Dart, Delhivery, Xpressbees, DTDC and more. Book online with {B['name']}, pay securely and get doorstep pickup from a local partner.",
+           f"Compare courier prices across India. Book online with {B['name']}, pay securely and get doorstep pickup from a local partner.",
            body, schema=[faq_ld(FAQS[:6])], suffix=True)
 
 
@@ -496,7 +499,7 @@ def page_calculator():
 <h3>Which GST applies?</h3><p>For courier services the place of supply follows the location of the person who books - the registered address on the GSTIN if you give one, otherwise the pickup location. When that state matches our registration state ({esc(B["state"])}), the tax is split into CGST and SGST (UTGST for some Union Territories). When it is a different state, IGST applies. Read the full explanation in our <a href="/policies/tax-charges-and-gst-disclaimer/">tax and charges disclaimer</a>, and remember the final tax invoice always prevails.</p>
 <h3>Zones explained</h3><ul>{"".join(f"<li><strong>{k.title()}:</strong> {v}</li>" for k, v in zones.items())}</ul>
 <p>Fuel surcharge is currently {R["fuel_percent"]}% and the pickup fee is Rs {R["pickup_fee"]} per booking. Prices change with carrier tariffs, so treat the price shown on the booking page as the amount you will pay. Cargo, international or bulk shipments are quoted individually - <a href="/contact/">request a quote</a>. New to volumetric weight? Read our <a href="/guides/volumetric-weight-and-courier-charges-explained/">volumetric weight guide</a>, or see how to <a href="/guides/compare-courier-companies-in-india/">compare courier companies</a>.</p></div></div>'''
-    layout("/calculator/", "Compare Courier Rates & GST Calculator", f"Compare courier prices in India with GST: Blue Dart, Delhivery, Xpressbees, DTDC and more. Instant freight, fuel and CGST/SGST/IGST split. Book with {B['name']}.", body)
+    layout("/calculator/", "Compare Courier Rates & GST Calculator", f"Compare courier prices in India with GST. Instant freight, fuel and CGST/SGST/IGST split. Book with {B['name']}.", body)
 
 
 def page_track():
@@ -558,7 +561,7 @@ def page_book():
 <aside class="summary"><div class="formcard"><h3>Price summary</h3><div id="sum" aria-live="polite"></div><p class="hint" style="margin-top:12px">Secure checkout &middot; GST invoice &middot; E-mail &amp; WhatsApp updates</p></div></aside></div>
 <div class="prose rv" style="margin-bottom:50px"><h2>Before you book</h2><p>Measure the parcel after packing, not before, because the carrier charges the higher of actual and volumetric weight. Use the correct PIN codes for both addresses - a wrong PIN is the most common cause of delay. Declare the real value and contents: it protects you if a claim is needed and keeps the shipment legal. If the value is above Rs {C.RATES["ewb_threshold"]:,} you will usually need an <a href="/e-way-bill/">e-way bill</a>.</p>
 <p>Not sure about packing or restricted goods? Read the <a href="/policies/item-wise-shipping-policy/">item-wise shipping policy</a> and the <a href="/guides/how-to-book-a-courier-pickup-online-checklist/">booking checklist</a>. Need heavy cargo, international or bulk shipping? <a href="/contact/">Ask for a quote</a>.</p></div></div>'''
-    layout("/book/", "Book a Courier Online - Compare, Pay & Track", f"Book a courier online with {B['name']}: compare Blue Dart, Delhivery, Xpressbees, DTDC and more, pay securely and schedule a doorstep pickup.", body)
+    layout("/book/", "Book a Courier Online - Compare, Pay & Track", f"Book a courier online with {B['name']}: compare available courier options, pay securely and schedule a doorstep pickup.", body)
 
 
 def page_account():
@@ -584,14 +587,14 @@ def page_404():
 
 
 def page_couriers():
-    cards = "".join(f'<div class="card rv {TONES[i % 5]}"><div class="ico">{icon("truck")}</div><h3>{esc(c["name"])}{soon_tag(c)}</h3><p>{esc(c["kind"])}</p></div>' for i, c in enumerate(C.COURIERS))
-    body = pagehead([("Courier companies", None)], "Courier companies you can compare &amp; book", "One booking desk for the major Indian courier networks - pick the price and speed that suits your parcel.", "truck") + f'''<section class="s"><div class="wrap"><div class="grid g4">{cards}</div>
+    cards = "".join(f'<div class="card rv {TONES[i % 5]}" data-cid="{esc(c["id"])}"{"" if c["id"] in C.ENABLED_COURIERS else " hidden"}><div class="ico">{icon("truck")}</div><h3>{esc(c["name"])}{soon_tag(c)}</h3><p>{esc(c["kind"])}</p></div>' for i, c in enumerate(C.COURIERS))
+    body = pagehead([("Courier companies", None)], "Courier companies you can compare &amp; book", "One booking desk for Indian courier networks - pick the price and speed that suits your parcel.", "truck") + f'''<section class="s"><div class="wrap"><div class="grid g4">{cards}</div>
 <div class="prose rv" style="margin-top:46px"><h2>How the comparison works</h2><p>Enter the pickup and delivery PIN codes and the weight of your parcel. We calculate the price for every courier that can carry it and list them with the cheapest and the fastest tagged. Each price already includes freight, fuel surcharge, our pickup and handling fee and GST, so the amount you see is the amount you pay.</p>
 <h2>Who picks up the parcel?</h2><p>The moment your payment succeeds, the booking is sent to the local pickup partner that serves the sender&rsquo;s PIN code. The partner collects the parcel in your chosen slot, checks that it is packed and permitted, and hands it to the carrier you selected. If no partner covers your area, our team arranges the pickup or refunds you in full. Read the <a href="/policies/courier-partners-and-local-pickup-policy/">courier partners and local pickup policy</a>.</p>
 <h2>What if a courier is not listed for my route?</h2><p>Availability depends on the route, the parcel weight and the carrier&rsquo;s own serviceability. A courier that cannot carry your parcel simply does not appear in the comparison. Companies marked &ldquo;On request&rdquo; are not open for instant online booking yet - <a href="/contact/">contact us</a> and we will check what is possible.</p>
 <h2>Independent platform</h2><p>{esc(B["name"])} is operated by {esc(B["legal"])} and is not owned by or an agent of any courier company. Carrier names and marks belong to their owners. Transit liability and delivery conditions follow the selected carrier&rsquo;s conditions of carriage - see the <a href="/policies/liability-claims-and-insurance-policy/">liability policy</a>. New to choosing a carrier? Read <a href="/guides/compare-courier-companies-in-india/">how to compare courier companies in India</a>.</p>
 <p><a class="btn primary" href="/book/">Compare &amp; book now</a></p></div></div></section>'''
-    layout("/couriers/", "Courier Companies in India - Compare & Book", f"Compare Blue Dart, Delhivery, Xpressbees, DTDC, Shadowfax, Ekart and more on {B['name']}: instant prices with GST and local doorstep pickup.", body)
+    layout("/couriers/", "Courier Companies in India - Compare & Book", f"Compare the courier companies available on {B['name']}: instant prices with GST and local doorstep pickup.", body)
 
 
 def page_partner():
@@ -656,6 +659,8 @@ def write_static():
     rj = json.loads(json.dumps(C.RATES))          # FULL sheet (buy rates + markup): goes only into the private worker
     rj["supplier_state"] = B["state"]
     pub = json.loads(json.dumps(rj))              # PUBLIC sheet: markup folded into the zone rates, buy rates never published
+    on = pub.pop("couriers_on", [])
+    pub["services"] = {k: v for k, v in pub["services"].items() if v["courier"] in on}
     for sid, sv in pub["services"].items():
         m = 1 + (sv.get("markup_pct") or 0) / 100
         sv["zones"] = {z: [round(a * m, 2), round(b * m, 2)] for z, (a, b) in sv["zones"].items()}

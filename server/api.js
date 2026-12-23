@@ -94,6 +94,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS inbox(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, created TEXT, status TEXT, name TEXT, phone TEXT, email TEXT, data TEXT)`,
   `CREATE TABLE IF NOT EXISTS awb_pool(awb TEXT PRIMARY KEY, courier TEXT, status TEXT, ref TEXT, added TEXT, used TEXT)`,
   `CREATE INDEX IF NOT EXISTS ix_awb ON awb_pool(courier,status)`,
+  `CREATE TABLE IF NOT EXISTS wallet(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, courier TEXT, type TEXT, amount INTEGER, ref TEXT, note TEXT, by TEXT)`,
+  `CREATE INDEX IF NOT EXISTS ix_w ON wallet(courier,ref)`,
   `CREATE TABLE IF NOT EXISTS notif_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT, at TEXT, channel TEXT, recipient TEXT, ok INTEGER, info TEXT)`,
 ];
 let schemaReady = false;
@@ -127,17 +129,24 @@ async function getSettings(env) {
   const s = {}; for (const r of await qa(env, "SELECT k,v FROM settings")) s[r.k] = r.v; return s;
 }
 const setSetting = (env, k, v) => qr(env, "INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", k, String(v));
+/** Which courier companies customers can see. Admin > Couriers toggles these; unticked couriers stay in Admin only. */
+function couriersOn(s) {
+  if (s.couriers_on) { try { const a = JSON.parse(s.couriers_on); if (Array.isArray(a)) return a; } catch { /* use default */ } }
+  return RATES.couriers_on || [];
+}
 function fullRates(s) {
   let r = JSON.parse(JSON.stringify(RATES));
   if (s.rates) { try { const o = JSON.parse(s.rates); r = { ...r, ...o, services: o.services || r.services }; } catch { /* keep baked rates */ } }
   r.supplier_state = CONF.state;
+  r.couriers_on = couriersOn(s);
   return r;
 }
 /** Customer-facing rate sheet: zone rates already include our markup; buy rates and markup % are never exposed. */
 function publicRates(r) {
-  const out = { ...r, services: {} };
+  const { couriers_on: on = [], ...base } = r;
+  const out = { ...base, services: {} };
   for (const [id, s] of Object.entries(r.services)) {
-    if (s.active === false) continue;
+    if (s.active === false || !on.includes(s.courier)) continue;
     const m = 1 + (Number(s.markup_pct) || 0) / 100, z = {};
     for (const [k, [a, b]] of Object.entries(s.zones)) z[k] = [Math.round(a * m * 100) / 100, Math.round(b * m * 100) / 100];
     const { markup_pct, note, ...rest } = s;
@@ -313,6 +322,10 @@ async function createOrder(env, req, sess) {
   const r = await buildBooking(env, d, s);
   if (r.error) return { ok: false, error: r.error };
   const { q, rec } = r;
+  if (rec.courier === "delhivery" && env.DELHIVERY_TOKEN && env.DELHIVERY_ENV === "production") {
+    const pin = await dlvPin(env, rec.to_pin);
+    if (pin.known && (!pin.serviceable || !pin.prepaid)) return { ok: false, error: `Delhivery does not deliver prepaid parcels to PIN ${rec.to_pin}. Please choose another courier.` };
+  }
   const auth = "Basic " + btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
   const res = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", headers: { authorization: auth, "content-type": "application/json" },
     body: JSON.stringify({ amount: q.total, currency: "INR", receipt: rec.ref, notes: { ref: rec.ref, offer: d.service, route: `${d.fromPin}-${d.toPin}` } }) });
@@ -336,6 +349,7 @@ async function allocAwb(env, b, by = "system") {
   }
   await updateRow(env, "bookings", "ref", b.ref, { awb: r.awb, updated: new Date().toISOString() });
   await addEvent(env, b.ref, b.ship_status || "booked", `Waybill (AWB) ${r.awb} allotted automatically (${b.courier_name})`, by);
+  await walletDebit(env, b);
   const left = await q1(env, "SELECT COUNT(*) n FROM awb_pool WHERE courier=? AND status='free'", b.courier);
   if (left && left.n <= 10) await bg(notifyOwner(env, `AWB pool low: ${b.courier_name} (${left.n} left)`, `Only ${left.n} free ${b.courier_name} AWB numbers remain. Add more in ${CONF.site}/admin/ -> AWB pool.`, b.ref));
   return r.awb;
@@ -362,6 +376,103 @@ async function scanPickup(env, codeIn, pid, by) {
   return r.ok ? { ok: true, already: false, status: STATUS_LABEL.picked_up, ...info } : r;
 }
 
+// ---------------------------------------------------------------- carrier wallet ledger (our own record of the money kept with each courier)
+async function walletAdd(env, courier, type, amount, ref, note, by) {
+  await qr(env, "INSERT INTO wallet(at,courier,type,amount,ref,note,by) VALUES(?,?,?,?,?,?,?)", new Date().toISOString(), courier, type, amount, ref || "", note || "", by || "system");
+}
+async function walletDebit(env, b) {
+  if (await q1(env, "SELECT id FROM wallet WHERE courier=? AND ref=? AND type='shipment'", b.courier, b.ref)) return;
+  await walletAdd(env, b.courier, "shipment", -(b.cost || 0), b.ref, "Estimated buy cost", "system");
+  const s = await getSettings(env), low = Math.round(Number(s.wallet_low || 0) * 100);
+  const bal = await q1(env, "SELECT COALESCE(SUM(amount),0) n, COALESCE(SUM(CASE WHEN type='recharge' THEN 1 ELSE 0 END),0) r FROM wallet WHERE courier=?", b.courier);
+  if (low && bal.r && bal.n < low) await bg(notifyOwner(env, `Wallet low: ${b.courier_name} ${rupees(bal.n)}`, `Recorded balance with ${b.courier_name} is ${rupees(bal.n)}. Recharge in the courier's own panel, then record it in Admin > Wallet.`, b.ref));
+}
+
+// ---------------------------------------------------------------- Delhivery Express (B2C) API - needs DELHIVERY_TOKEN issued to your own account
+const dlvBase = (env) => (env.DELHIVERY_ENV === "production" ? "https://track.delhivery.com" : "https://staging-express.delhivery.com");
+const dlvClean = (v) => String(v ?? "").replace(/[&#%;\\]/g, " ").replace(/\s+/g, " ").trim();
+async function dlv(env, path, { method = "GET", body, type } = {}) {
+  if (!env.DELHIVERY_TOKEN) return { ok: false, status: 0, data: null, text: "DELHIVERY_TOKEN is not set" };
+  try {
+    const headers = { authorization: "Token " + env.DELHIVERY_TOKEN, accept: "application/json" }; if (type) headers["content-type"] = type;
+    const r = await fetch(dlvBase(env) + path, { method, headers, body });
+    const text = await r.text(); let data = null; try { data = JSON.parse(text); } catch { /* not JSON */ }
+    return { ok: r.ok, status: r.status, data, text: text.slice(0, 500) };
+  } catch (e) { return { ok: false, status: 0, data: null, text: String(e.message || e) }; }
+}
+/** known=false means the API could not tell us; callers must not block a booking on that. */
+async function dlvPin(env, pin) {
+  const r = await dlv(env, `/c/api/pin-codes/json/?filter_codes=${encodeURIComponent(pin)}`);
+  if (!r.ok || !Array.isArray(r.data?.delivery_codes)) return { known: false, error: `HTTP ${r.status}: ${r.text}` };
+  const pc = r.data.delivery_codes[0]?.postal_code;
+  if (!pc) return { known: true, serviceable: false };
+  return { known: true, serviceable: true, prepaid: pc.pre_paid !== "N", pickup: pc.pickup !== "N", district: pc.district || "", remarks: pc.remarks || "" };
+}
+async function dlvCreate(env, b, s) {
+  if (!env.DELHIVERY_WAREHOUSE && !s.dlv_wh) return { ok: false, error: "Set the Delhivery pickup location (warehouse) name" };
+  let map = {}; try { map = JSON.parse(s.dlv_wh || "{}"); } catch { /* none */ }
+  const location = map[b.partner_id] || map.default || env.DELHIVERY_WAREHOUSE;
+  if (!location) return { ok: false, error: "No Delhivery pickup location for this partner and no default" };
+  let extra = {}; try { extra = JSON.parse(b.data || "{}"); } catch { /* none */ }
+  const shipment = {
+    name: dlvClean(b.receiver_name), add: dlvClean(b.receiver_address), pin: b.to_pin, phone: b.receiver_phone, country: "India",
+    order: b.ref, payment_mode: "Prepaid", total_amount: b.declared || 0, quantity: "1", weight: Math.round((b.weight || 0.5) * 1000),
+    products_desc: dlvClean(b.content_type || "parcel"), shipping_mode: b.mode === "air" ? "Express" : "Surface",
+    seller_name: dlvClean(CONF.name), seller_add: dlvClean(CONF.address), seller_gst_tin: CONF.gstin, hsn_code: s.dlv_hsn || "", seller_inv: b.invoice_no || "",
+    ...(extra.l && extra.b && extra.h ? { shipment_length: String(extra.l), shipment_width: String(extra.b), shipment_height: String(extra.h) } : {}),
+    ...(b.ewaybill ? { ewbn: b.ewaybill } : {}),
+  };
+  const r = await dlv(env, "/api/cmu/create.json", { method: "POST", type: "application/x-www-form-urlencoded", body: "format=json&data=" + encodeURIComponent(JSON.stringify({ shipments: [shipment], pickup_location: { name: location } })) });
+  const pk = r.data?.packages?.[0], awb = pk?.waybill;
+  if (r.ok && awb && r.data.success !== false && String(pk.status || "").toLowerCase() !== "fail") return { ok: true, awb: String(awb), location };
+  const why = [].concat(pk?.remarks || r.data?.rmk || r.data?.error || r.text).join(" ");
+  return { ok: false, error: `Delhivery (HTTP ${r.status}): ${String(why).slice(0, 250)}` };
+}
+const dlvCancel = (env, awb) => dlv(env, "/api/p/edit", { method: "POST", type: "application/json", body: JSON.stringify({ waybill: awb, cancellation: "true" }) });
+function dlvStatus(sh) {
+  const st = sh?.Status || {}, name = String(st.Status || "").toLowerCase(), type = String(st.StatusType || "").toUpperCase();
+  if (type === "RT" || name === "rto") return "rto";
+  if (name === "delivered") return "delivered";
+  if (name === "dispatched" || name.includes("out for delivery")) return "out_for_delivery";
+  if (name.includes("transit")) return "in_transit";
+  if (name.includes("picked")) return "picked_up";
+  return null;                                   // Manifested / Pending etc: nothing to move yet
+}
+async function dlvSync(env, by) {
+  const rank = { booked: 0, assigned: 1, picked_up: 2, in_transit: 3, out_for_delivery: 4, delivered: 5 };
+  // oldest-checked first, small batch: the free Workers plan limits outgoing requests per call
+  const rows = await qa(env, "SELECT ref,awb,ship_status FROM bookings WHERE courier='delhivery' AND status='paid' AND awb IS NOT NULL AND awb<>'' AND ship_status NOT IN ('delivered','rto','cancelled') ORDER BY updated LIMIT 8");
+  let checked = 0, changed = 0; const errors = [];
+  for (const b of rows) {
+    const r = await dlv(env, `/api/v1/packages/json/?waybill=${encodeURIComponent(b.awb)}`);
+    const sh = r.data?.ShipmentData?.[0]?.Shipment; checked++;
+    await updateRow(env, "bookings", "ref", b.ref, { updated: new Date().toISOString() });
+    if (!sh) { errors.push(`${b.awb}: HTTP ${r.status}`); continue; }
+    const next = dlvStatus(sh);
+    if (next && next !== b.ship_status && (next === "rto" || rank[next] > rank[b.ship_status])) { await updateBooking(env, b.ref, { ship_status: next, note: "Synced from Delhivery" }, by, null); changed++; }
+  }
+  return { ok: true, checked, changed, errors };
+}
+/** One place that gives a paid booking its AWB: Delhivery API when switched on, otherwise the AWB pool. */
+async function assignAwb(env, b, by = "system") {
+  if (b.awb) return { awb: b.awb };
+  const s = await getSettings(env);
+  if (b.courier === "delhivery" && s.dlv_auto === "1" && env.DELHIVERY_TOKEN) {
+    const r = await dlvCreate(env, b, s);
+    if (!r.ok) {
+      await addEvent(env, b.ref, b.ship_status || "booked", `AWB not created: ${r.error}`, by);
+      await bg(notifyOwner(env, `AWB FAILED ${b.ref}`, `${r.error}\nFix it, then press "Allot AWB" on the booking in ${CONF.site}/admin/.`, b.ref));
+      return { awb: "", error: r.error };
+    }
+    await updateRow(env, "bookings", "ref", b.ref, { awb: r.awb, updated: new Date().toISOString() });
+    await addEvent(env, b.ref, b.ship_status || "booked", `Waybill (AWB) ${r.awb} created by Delhivery API (pickup location ${r.location})`, by);
+    await walletDebit(env, b);
+    return { awb: r.awb };
+  }
+  const awb = await allocAwb(env, b, by);
+  return awb ? { awb } : { awb: "", error: `No free ${b.courier_name} AWB. Add numbers in AWB pool.` };
+}
+
 async function markPaid(env, ref, paymentId, mode = "razorpay", by = "system") {
   const now = new Date(), today = istDate(now);
   const res = await qr(env, "UPDATE bookings SET status='paid', payment_id=?, payment_mode=?, paid_at=?, invoice_date=?, updated=? WHERE ref=? AND status='created'", paymentId || "", mode, now.toISOString(), today, now.toISOString(), ref);
@@ -375,7 +486,7 @@ async function markPaid(env, ref, paymentId, mode = "razorpay", by = "system") {
   await addEvent(env, ref, "booked", `Payment received (${mode}). Invoice ${invoiceNo}`, by);
   const partner = await assignPartner(env, b);
   b = await q1(env, "SELECT * FROM bookings WHERE ref=?", ref);
-  await allocAwb(env, b, by);
+  await assignAwb(env, b, by);
   b = await q1(env, "SELECT * FROM bookings WHERE ref=?", ref);
   await bg(notifyAfterPaid(env, b, partner));
   return b;
@@ -457,7 +568,7 @@ function code128Svg(text, h = 64) {
   const W = x + 10;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" class="bc" role="img" aria-label="Barcode ${esc(str)}"><rect width="${W}" height="${h}" fill="#fff"/><g fill="#000" shape-rendering="crispEdges">${bars}</g></svg>`;
 }
-function labelHtml(b) {
+function labelBlock(b) {
   const awb = b.awb ? String(b.awb) : "", codeTxt = awb || b.ref;
   const addr = (a, pin, st) => `${esc(a)}<br>PIN <b>${esc(pin)}</b>, ${esc(st)}`;
   const label = `<div class="lbl"><style>
@@ -471,9 +582,12 @@ function labelHtml(b) {
 <div class="grid"><div><div class="sm">WEIGHT</div><b>${esc(b.weight)} kg</b></div><div><div class="sm">CONTENT / VALUE</div><b>${esc(b.content_type)} &middot; Rs ${esc(b.declared)}</b></div><div><div class="sm">PICKUP</div><b>${esc(b.pickup_date)}</b></div></div>
 <div><div class="sm">PICKUP / RETURN ADDRESS</div><div class="sm"><b>${esc(b.customer_name)}</b> &middot; ${esc(b.customer_phone)}<br>${addr(b.customer_address, b.from_pin, b.from_state)}</div></div>
 <div class="grid"><div><div class="sm">ORDER / REF</div>${code128Svg(b.ref, 40)}<div class="no sm">${esc(b.ref)}</div></div><div class="sm"><div>Invoice: <b>${esc(b.invoice_no || "-")}</b></div><div>Date: ${esc(b.invoice_date || "")}</div>${b.ewaybill ? `<div>E-way bill: <b>${esc(b.ewaybill)}</b></div>` : ""}<div>Via ${esc(CONF.name)}</div><div>GSTIN ${esc(CONF.gstin)}</div></div></div></div>`;
+  return label;
+}
+function labelHtml(b) {
   return invoiceHtml(b, false)
     .replace(/<title>[^<]*<\/title>/, `<title>Shipping label + tax invoice ${esc(b.ref)}</title>`)
-    .replace('<div class="pg">', label + '<div class="pg" style="page-break-before:always">');
+    .replace('<div class="pg">', labelBlock(b) + '<div class="pg" style="page-break-before:always">');
 }
 
 // ---------------------------------------------------------------- tracking
@@ -525,7 +639,7 @@ async function updateBooking(env, ref, d, by, partnerId) {
   await updateRow(env, "bookings", "ref", ref, upd);
   const nb = await q1(env, "SELECT * FROM bookings WHERE ref=?", ref);
   if (stat && stat !== b.ship_status) { await addEvent(env, ref, stat, clean(d.note, 200), by); await bg(notifyStatus(env, nb, stat, clean(d.note, 200))); }
-  else if (d.awb !== undefined && d.awb !== b.awb && d.awb) { await addEvent(env, ref, b.ship_status, `Waybill (AWB) ${clean(d.awb, 30)} issued by ${nb.courier_name}`, by); await bg(announceAwb(env, nb)); }
+  else if (d.awb !== undefined && d.awb !== b.awb && d.awb) { await addEvent(env, ref, b.ship_status, `Waybill (AWB) ${clean(d.awb, 30)} issued by ${nb.courier_name}`, by); await walletDebit(env, nb); await bg(announceAwb(env, nb)); }
   return { ok: true };
 }
 async function notifyAfterPartnerAssign(env, b, p) {
@@ -546,6 +660,12 @@ async function refund(env, d, by) {
   await updateRow(env, "bookings", "ref", b.ref, { status: "refunded", ship_status: "cancelled", refund: b.total, cn_no: cn, cn_date: today, partner_commission: 0, updated: new Date().toISOString() });
   await addEvent(env, b.ref, "cancelled", `Refunded ${rupees(b.total)}${rid ? " (Razorpay " + rid + ")" : " (manual)"}. Credit note ${cn}. ${clean(d.reason, 100)}`, by);
   if (b.awb) await qr(env, "UPDATE awb_pool SET status='void' WHERE awb=? AND ref=?", b.awb, b.ref);
+  if (b.awb && b.courier === "delhivery" && env.DELHIVERY_TOKEN) {
+    const c = await dlvCancel(env, b.awb);
+    await addEvent(env, b.ref, "cancelled", c.ok ? `Cancellation sent to Delhivery for AWB ${b.awb} - confirm in Delhivery One` : `Delhivery cancel failed (HTTP ${c.status}) - cancel AWB ${b.awb} in Delhivery One`, by);
+  }
+  const debit = await q1(env, "SELECT amount FROM wallet WHERE courier=? AND ref=? AND type='shipment'", b.courier, b.ref);
+  if (debit && !["picked_up", "in_transit", "out_for_delivery", "delivered", "rto"].includes(b.ship_status)) await walletAdd(env, b.courier, "refund", -debit.amount, b.ref, "Booking cancelled", by);
   const nb = await q1(env, "SELECT * FROM bookings WHERE ref=?", b.ref);
   await bg(Promise.allSettled([sendMail(env, nb.customer_email, `Booking ${nb.ref} cancelled and refunded`, `Hello ${nb.customer_name},\n\nYour booking ${nb.ref} has been cancelled and ${rupees(nb.refund)} is being refunded to your original payment method (usually within 5-7 working days).\nCredit note: ${nb.cn_no}\n\n${CONF.name}, ${CONF.phone}`, nb.ref),
     sendWhatsApp(env, nb.customer_phone, env.WA_TPL_UPDATE || "shipment_update", [nb.customer_name, nb.ref, "Cancelled and refunded", trackLink(nb.ref)], nb.ref)]));
@@ -578,7 +698,7 @@ export default {
 
       if (P === "/api/rates" && M === "GET") {
         const s = await getSettings(env);
-        return json({ ok: true, rates: publicRates(fullRates(s)), accepting: s.accepting === "1", announcement: s.announcement || "", slots: s.slots ? JSON.parse(s.slots) : null }, 200, { ...h, "cache-control": "public, max-age=60" });
+        return json({ ok: true, couriers: couriersOn(s), rates: publicRates(fullRates(s)), accepting: s.accepting === "1", announcement: s.announcement || "", slots: s.slots ? JSON.parse(s.slots) : null }, 200, { ...h, "cache-control": "public, max-age=60" });
       }
       if (P === "/api/order" && M === "POST") return json(await createOrder(env, req, sess), 200, h);
       if (P === "/api/verify" && M === "POST") return json(await verifyPayment(env, req), 200, h);
@@ -653,6 +773,56 @@ export default {
           return json({ ok: true, events: await qa(env, "SELECT at,status,note,by FROM events WHERE ref=? ORDER BY id", ref), notifs: await qa(env, "SELECT at,channel,recipient,ok,info FROM notif_log WHERE ref=? ORDER BY id DESC LIMIT 30", ref), invoiceToken: await invToken(env, ref) }, 200, h);
         }
         if (P === "/api/admin/booking-update" && M === "POST") { const d = await req.json(); return json(await updateBooking(env, clean(d.ref, 30), d, by, null), 200, h); }
+        if (P === "/api/admin/couriers" && M === "GET") {
+          const s = await getSettings(env);
+          return json({ ok: true, on: couriersOn(s), couriers: CONF.couriers.map((c) => ({ id: c.id, name: c.name, status: c.status })), offers: Object.values(fullRates(s).services).map((o) => ({ courier: o.courier, active: o.active !== false })) }, 200, h);
+        }
+        if (P === "/api/admin/couriers" && M === "POST") {
+          const d = await req.json(), s = await getSettings(env), on = new Set(couriersOn(s));
+          if (!CONF.couriers.some((c) => c.id === d.id)) return json({ ok: false, error: "Unknown courier" }, 200, h);
+          d.on ? on.add(d.id) : on.delete(d.id);
+          await setSetting(env, "couriers_on", JSON.stringify([...on]));
+          return json({ ok: true, on: [...on] }, 200, h);
+        }
+        if (P === "/api/admin/wallet" && M === "GET") {
+          const s = await getSettings(env);
+          return json({ ok: true, low: Number(s.wallet_low || 0), balances: await qa(env, "SELECT courier, SUM(amount) balance, SUM(CASE WHEN type='recharge' THEN amount ELSE 0 END) recharged, SUM(CASE WHEN type='shipment' THEN -amount ELSE 0 END) spent FROM wallet GROUP BY courier"), entries: await qa(env, "SELECT * FROM wallet ORDER BY id DESC LIMIT 200"), couriers: CONF.couriers.map((c) => ({ id: c.id, name: c.name })) }, 200, h);
+        }
+        if (P === "/api/admin/wallet-add" && M === "POST") {
+          const d = await req.json(), amt = Math.round(Number(d.amount) * 100);
+          if (!CONF.couriers.some((c) => c.id === d.courier) || !Number.isFinite(amt) || !amt || Math.abs(amt) > 1e10) return json({ ok: false, error: "Choose a courier and enter an amount" }, 200, h);
+          await walletAdd(env, d.courier, d.type === "adjust" || amt < 0 ? "adjust" : "recharge", amt, "", clean(d.note, 120), by);
+          return json({ ok: true }, 200, h);
+        }
+        if (P === "/api/admin/wallet-low" && M === "POST") { const d = await req.json(); await setSetting(env, "wallet_low", Math.max(0, Number(d.low) || 0)); return json({ ok: true }, 200, h); }
+        if (P === "/api/admin/delhivery" && M === "GET") {
+          const s = await getSettings(env); let wh = {}; try { wh = JSON.parse(s.dlv_wh || "{}"); } catch { /* none */ }
+          return json({ ok: true, token: !!env.DELHIVERY_TOKEN, mode: env.DELHIVERY_ENV === "production" ? "production" : "staging", auto: s.dlv_auto === "1", hsn: s.dlv_hsn || "", wh, envWarehouse: env.DELHIVERY_WAREHOUSE || "", partners: await qa(env, "SELECT id,name FROM partners ORDER BY name") }, 200, h);
+        }
+        if (P === "/api/admin/delhivery" && M === "POST") {
+          const d = await req.json();
+          await setSetting(env, "dlv_auto", d.auto ? "1" : "0"); await setSetting(env, "dlv_hsn", clean(d.hsn, 10));
+          await setSetting(env, "dlv_wh", JSON.stringify(Object.fromEntries(Object.entries(d.wh || {}).slice(0, 200).map(([k, v]) => [clean(k, 10), clean(v, 80)]).filter(([, v]) => v))));
+          return json({ ok: true }, 200, h);
+        }
+        if (P === "/api/admin/serviceability" && M === "POST") {
+          const d = await req.json(); if (!isPin(d.pin)) return json({ ok: false, error: "Enter a valid 6-digit PIN" }, 200, h);
+          const r = await dlvPin(env, d.pin);
+          return json(r.known ? { ok: true, ...r } : { ok: false, error: r.error }, 200, h);
+        }
+        if (P === "/api/admin/dlv-sync" && M === "POST") return json(env.DELHIVERY_TOKEN ? await dlvSync(env, by) : { ok: false, error: "DELHIVERY_TOKEN is not set" }, 200, h);
+        if (P === "/api/admin/dlv-pickup" && M === "POST") {
+          const d = await req.json(), count = Math.max(1, Math.min(999, Number(d.count) || 1)), location = clean(d.location, 80);
+          if (!okDate(d.date) || !/^\d{2}:\d{2}$/.test(d.time || "") || !location) return json({ ok: false, error: "Pickup date, time and location are required" }, 200, h);
+          const r = await dlv(env, "/fm/request/new/", { method: "POST", type: "application/json", body: JSON.stringify({ pickup_date: d.date, pickup_time: d.time + ":00", pickup_location: location, expected_package_count: count }) });
+          return json(r.ok && r.data?.pickup_id ? { ok: true, pickupId: r.data.pickup_id } : { ok: false, error: `Delhivery (HTTP ${r.status}): ${r.text}` }, 200, h);
+        }
+        if (P === "/api/admin/labels" && M === "GET") {
+          const refs = clean(url.searchParams.get("refs"), 1000).split(",").filter(Boolean).slice(0, 40);
+          const list = [];
+          for (const ref of refs) { const b = await q1(env, "SELECT * FROM bookings WHERE ref=? AND invoice_no IS NOT NULL", ref); if (b) list.push(`<div style="page-break-after:always">${labelBlock(b)}</div>`); }
+          return new Response(`<!doctype html><meta charset="utf-8"><title>${list.length} shipping labels</title><body style="margin:0"><p style="text-align:center"><button onclick="print()">Print ${list.length} labels</button></p><style>@media print{p{display:none}}</style>${list.join("")}`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+        }
         if (P === "/api/admin/scan" && M === "POST") { const d = await req.json(); return json(await scanPickup(env, d.code, null, by), 200, h); }
         if (P === "/api/admin/awb-pool" && M === "GET") {
           const counts = await qa(env, "SELECT courier,status,COUNT(*) n FROM awb_pool GROUP BY courier,status");
@@ -681,8 +851,8 @@ export default {
           const d = await req.json(), b = await q1(env, "SELECT * FROM bookings WHERE ref=? AND status='paid'", clean(d.ref, 30));
           if (!b) return json({ ok: false, error: "Paid booking not found" }, 200, h);
           if (b.awb) return json({ ok: true, awb: b.awb }, 200, h);
-          const awb = await allocAwb(env, b, by);
-          if (!awb) return json({ ok: false, error: `No free ${b.courier_name} AWB. Add numbers in AWB pool.` }, 200, h);
+          const { awb, error } = await assignAwb(env, b, by);
+          if (!awb) return json({ ok: false, error }, 200, h);
           await announceAwb(env, await q1(env, "SELECT * FROM bookings WHERE ref=?", b.ref));
           return json({ ok: true, awb }, 200, h);
         }

@@ -381,3 +381,5 @@ nav.main a{padding:9px clamp(7px,.8vw,12px)}
 .menu b.nm{display:block;padding:8px 12px 0;color:var(--ink);overflow-wrap:anywhere}
 .menu small{overflow-wrap:anywhere;max-width:260px}
 @media(max-width:1100px){header.site .wrap{gap:8px}#authslot{justify-content:flex-start;padding:6px 14px}}
+
+[data-cid][hidden]{display:none!important}

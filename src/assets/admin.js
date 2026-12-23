@@ -111,7 +111,7 @@ function loginScreen() {
   document.head.append(s);
 }
 
-const TABS = [["dash", "\u{1F4CA}", "Dashboard"], ["book", "\u{1F4E6}", "Bookings"], ["walk", "\u2795", "Walk-in booking"], ["part", "\u{1F91D}", "Partners"], ["rates", "\u{1F4B0}", "Couriers & Rates"], ["awb", "\u{1F3F7}\uFE0F", "AWB pool"], ["scan", "\u{1F4F7}", "Scan pickup"], ["gst", "\u{1F9FE}", "GST & Reports"], ["inbox", "\u{1F4E5}", "Inbox"], ["set", "\u2699\uFE0F", "Settings"]];
+const TABS = [["dash", "\u{1F4CA}", "Dashboard"], ["book", "\u{1F4E6}", "Orders"], ["walk", "\u2795", "Create order"], ["scan", "\u{1F4F7}", "Scan pickup"], ["awb", "\u{1F3F7}\uFE0F", "AWB pool"], ["dlv", "\u{1F69A}", "Delhivery API"], ["cour", "\u{1F6E3}\uFE0F", "Courier partners"], ["rates", "\u{1F4B0}", "Rates"], ["wallet", "\u{1F45B}", "Wallet"], ["part", "\u{1F91D}", "Pickup partners"], ["gst", "\u{1F9FE}", "GST & Reports"], ["inbox", "\u{1F4E5}", "Inbox"], ["set", "\u2699\uFE0F", "Settings"]];
 function shell() {
   root.innerHTML = `<div class="shell"><aside class="side"><div class="brand">${esc(A.biz)}<small>Admin &middot; ${esc(A.legal)}</small></div>${TABS.map(([k, i, n]) => `<button data-t="${k}">${i} ${n}</button>`).join("")}<div class="foot">${esc(st.me.user.email)}<br><a href="${A.base || ""}/" target="_blank">View website</a> &middot; <a href="#" id="so">Sign out</a></div></aside><main id="main"></main></div><div class="drawer" id="drawer"></div>`;
   $$(".side [data-t]").forEach((b) => (b.onclick = () => show(b.dataset.t)));
@@ -119,7 +119,7 @@ function shell() {
 }
 function show(t) {
   st.tab = t; $$(".side [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
-  ({ dash: viewDash, book: viewBookings, walk: viewWalk, part: viewPartners, rates: viewRates, awb: viewAwb, scan: viewScan, gst: viewGst, inbox: viewInbox, set: viewSettings })[t]();
+  ({ dash: viewDash, book: viewBookings, walk: viewWalk, part: viewPartners, rates: viewRates, awb: viewAwb, cour: viewCouriers, wallet: viewWallet, dlv: viewDlv, scan: viewScan, gst: viewGst, inbox: viewInbox, set: viewSettings })[t]();
 }
 const main = () => $("#main");
 
@@ -204,22 +204,61 @@ async function viewDash() {
   }
 }
 
-/* ------------------------------------------------------------------ bookings */
+/* ------------------------------------------------------------------ orders (status tabs like a carrier panel) */
+const OPEN_DONE = ["delivered", "cancelled", "rto"];
+const ORDER_TABS = [
+  ["all", "All", () => true],
+  ["pending", "Pending AWB", (x) => x.status === "paid" && !x.awb && !OPEN_DONE.includes(x.ship_status)],
+  ["ready", "Ready for pickup", (x) => x.status === "paid" && x.awb && ["booked", "assigned"].includes(x.ship_status)],
+  ["transit", "In transit", (x) => x.status === "paid" && ["picked_up", "in_transit", "out_for_delivery"].includes(x.ship_status)],
+  ["delivered", "Delivered", (x) => x.status === "paid" && x.ship_status === "delivered"],
+  ["rto", "RTO", (x) => x.status === "paid" && x.ship_status === "rto"],
+  ["cancelled", "Cancelled", (x) => x.status === "refunded" || x.ship_status === "cancelled"],
+  ["unpaid", "Unpaid", (x) => x.status === "created"],
+  ["nopartner", "No partner", (x) => x.status === "paid" && !x.partner_id && !OPEN_DONE.includes(x.ship_status)],
+];
 async function viewBookings() {
-  main().innerHTML = `<h1>Bookings</h1><p class="sub">Every booking with its status. Click a row to update status, AWB, partner, refund or message the customer.</p>${rangeBar()}
-  <div class="card"><div class="row"><div class="grow"><label>Search</label><input id="bq" placeholder="ref, name, phone, AWB, invoice, PIN" style="width:100%"></div><div><label>Show</label><select id="bs"><option value="paid">Paid only</option><option value="all">All (incl. unpaid)</option><option value="open">Open shipments</option><option value="nopartner">No partner assigned</option></select></div></div></div><div id="bt"></div>`;
-  bindRange(go); $("#bq").oninput = render; $("#bs").onchange = render;
-  async function go() { await load(true); $("#rf").value = st.from; $("#rt").value = st.to; render(); }
+  let tab = st.orderTab || "all"; const picked = new Set();
+  main().innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h1>Orders</h1><div class="row"><button class="btn ghost sm" id="ocsv" type="button">Download CSV</button><button class="btn ghost sm" id="osync" type="button">Sync Delhivery status</button><button class="btn sm" id="onew" type="button">+ Create order</button></div></div>
+  <p class="sub">Click an order for AWB, label, partner, status, refund and messages. Tick orders to print their labels together.</p>${rangeBar()}
+  <div class="chips" id="otabs"></div>
+  <div class="card"><div class="row"><div class="grow"><label>Search (several AWBs / IDs can be pasted, separated by spaces or commas)</label><input id="bq" placeholder="AWB, ref, name, phone, invoice, PIN" style="width:100%"></div><div><label>Courier</label><select id="bc"><option value="">All couriers</option></select></div></div></div>
+  <p><button class="btn ghost sm" id="olab" type="button" disabled>Print labels (0)</button></p><div id="bt"></div>`;
+  const shown = () => {
+    const q = $("#bq").value.toLowerCase().trim(), cr = $("#bc").value, test = ORDER_TABS.find((t) => t[0] === tab)[2];
+    const terms = q.split(/[\s,;]+/).filter(Boolean), many = terms.length > 1 && terms.every((t) => t.length >= 6);
+    return st.rows.filter((x) => {
+      if (cr && x.courier_name !== cr) return false;
+      if (many) return terms.some((t) => String(x.awb || "").toLowerCase() === t || String(x.ref).toLowerCase() === t);
+      if (q) return [x.ref, x.customer_name, x.customer_phone, x.receiver_name, x.awb, x.invoice_no, x.from_pin, x.to_pin, x.courier_name].join(" ").toLowerCase().includes(q);
+      return test(x);                     // a search looks across every status
+    });
+  };
+  const btnState = () => { $("#olab").textContent = `Print labels (${picked.size})`; $("#olab").disabled = !picked.size; };
   function render() {
-    const q = $("#bq").value.toLowerCase().trim(), f = $("#bs").value;
-    let r = st.rows.filter((x) => (f === "all" ? true : x.paid || (f === "open" || f === "nopartner" ? false : false)));
-    if (f === "open") r = st.rows.filter((x) => x.status === "paid" && !["delivered", "cancelled", "rto"].includes(x.ship_status));
-    if (f === "nopartner") r = st.rows.filter((x) => x.status === "paid" && !x.partner_id && !["delivered", "cancelled"].includes(x.ship_status));
-    if (f === "paid") r = st.rows.filter((x) => x.paid);
-    if (q) r = r.filter((x) => [x.ref, x.customer_name, x.customer_phone, x.receiver_name, x.awb, x.invoice_no, x.from_pin, x.to_pin, x.courier_name].join(" ").toLowerCase().includes(q));
-    $("#bt").innerHTML = `<div class="tw"><table><thead><tr><th>Date</th><th>Ref</th><th>Customer</th><th>Route</th><th>Courier</th><th class="r">Amount</th><th>Status</th><th>Partner</th><th>Invoice</th></tr></thead><tbody>${r.map((x) => `<tr class="click" data-r="${esc(x.ref)}"><td>${esc(x.date)}</td><td>${esc(x.ref)}</td><td>${esc(x.customer_name)}<br><small>${esc(x.customer_phone)}</small></td><td>${esc(x.from_pin)} &rarr; ${esc(x.to_pin)}<br><small>${esc(x.to_state)}</small></td><td>${esc(x.courier_name)}<br><small>${esc(x.service_label)}</small></td><td class="r">${inr(x.total)}</td><td>${statTag(x)}</td><td>${esc(x.partner_name || "-")}</td><td>${esc(x.invoice_no || "-")}</td></tr>`).join("") || '<tr><td colspan="9">No bookings in this period.</td></tr>'}</tbody></table></div><p class="sub">${r.length} shown</p>`;
-    $$("#bt tr.click").forEach((tr) => (tr.onclick = () => openBooking(st.rows.find((x) => x.ref === tr.dataset.r))));
+    $("#otabs").innerHTML = ORDER_TABS.map(([k, n, f]) => `<button type="button" class="chip ${k === tab ? "on" : ""}" data-k="${k}">${n} <b>${st.rows.filter(f).length}</b></button>`).join("");
+    $$("#otabs [data-k]").forEach((b) => (b.onclick = () => { tab = st.orderTab = b.dataset.k; picked.clear(); $("#bq").value = ""; render(); }));
+    const r = shown();
+    $("#bt").innerHTML = `<div class="tw"><table><thead><tr><th><input type="checkbox" id="oall" aria-label="Select all"></th><th>Order &amp; AWB</th><th>Date / pickup</th><th>State</th><th>Pickup &amp; delivery</th><th>Courier</th><th class="r">Amount</th><th>Partner</th></tr></thead><tbody>${r.map((x) => `<tr class="click" data-r="${esc(x.ref)}"><td><input type="checkbox" class="osel" value="${esc(x.ref)}" ${picked.has(x.ref) ? "checked" : ""} ${x.invoice_no ? "" : "disabled"}></td><td><b>${esc(x.ref)}</b><br><small>${esc(x.awb || "AWB pending")}</small></td><td>${esc(x.date)}<br><small>${esc(x.pickup_date || "")}</small></td><td>${statTag(x)}</td><td>${esc(x.customer_name)} &middot; ${esc(x.from_pin)}<br><small>&rarr; ${esc(x.receiver_name)} &middot; ${esc(x.to_pin)} ${esc(x.to_state)}</small></td><td>${esc(x.courier_name)}<br><small>${esc(x.mode || x.service_label)} &middot; ${esc(x.zone)}</small></td><td class="r">${inr(x.total)}<br><small>${esc(x.payment_mode || "")}</small></td><td>${esc(x.partner_name || "-")}</td></tr>`).join("") || '<tr><td colspan="8">No orders here for this period.</td></tr>'}</tbody></table></div><p class="sub">${r.length} shown</p>`;
+    $$("#bt tr.click").forEach((tr) => (tr.onclick = (e) => { if (e.target.closest("input")) return; openBooking(st.rows.find((x) => x.ref === tr.dataset.r)); }));
+    $$("#bt .osel").forEach((c) => (c.onchange = () => { c.checked ? picked.add(c.value) : picked.delete(c.value); btnState(); }));
+    $("#oall").onchange = (e) => { $$("#bt .osel:not(:disabled)").forEach((c) => { c.checked = e.target.checked; c.checked ? picked.add(c.value) : picked.delete(c.value); }); btnState(); };
+    btnState();
   }
+  async function go() {
+    await load(true); $("#rf").value = st.from; $("#rt").value = st.to;
+    const cur = $("#bc").value; $("#bc").innerHTML = '<option value="">All couriers</option>' + [...new Set(st.rows.map((x) => x.courier_name))].map((n) => `<option>${esc(n)}</option>`).join(""); $("#bc").value = cur; render();
+  }
+  bindRange(go); $("#bq").oninput = render; $("#bc").onchange = render;
+  $("#onew").onclick = () => show("walk");
+  $("#olab").onclick = () => window.open(`${API}/api/admin/labels?refs=${[...picked].slice(0, 40).map(encodeURIComponent).join(",")}`, "_blank");
+  $("#ocsv").onclick = () => {
+    const cols = ["ref", "awb", "date", "pickup_date", "status", "ship_status", "courier_name", "service_label", "customer_name", "customer_phone", "from_pin", "receiver_name", "receiver_phone", "to_pin", "to_state", "weight", "declared", "total", "invoice_no", "partner_name"];
+    const cell = (v) => { let t = String(v ?? ""); if (/^[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
+    const lines = [cols.join(","), ...shown().map((x) => cols.map((c) => cell(c === "total" ? (x.total / 100).toFixed(2) : x[c])).join(","))];
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv" })); a.download = `orders-${st.from}-to-${st.to}.csv`; a.click();
+  };
+  $("#osync").onclick = async () => { const b = $("#osync"); b.disabled = true; const j = await api("/api/admin/dlv-sync", {}); toast(j.ok ? `Checked ${j.checked}, updated ${j.changed}${j.errors.length ? ", " + j.errors.length + " failed" : ""}` : j.error || "Failed"); b.disabled = false; if (j.ok) go(); };
   await go();
 }
 async function openBooking(b) {
@@ -306,7 +345,7 @@ const ZN = ["city", "state", "metro", "national", "special"];
 async function viewRates() {
   const s = await api("/api/admin/settings"); if (!s.ok) { main().innerHTML = `<div class="notice bad">${esc(s.error)}</div>`; return; }
   st.settings = s; const R = JSON.parse(JSON.stringify(s.rates));
-  main().innerHTML = `<h1>Couriers &amp; Rates</h1><p class="sub">The zone rates below are <b>your buy rates</b> (what the courier / aggregator charges you, per 500 g: first slab + each additional slab). Customers pay buy rate + <b>markup %</b>, plus fuel, pickup fee and GST. Changes go live for new quotes immediately.</p>
+  main().innerHTML = `<h1>Rates</h1><p class="sub">The zone rates below are <b>your buy rates</b> (what the courier / aggregator charges you, per 500 g: first slab + each additional slab). Customers pay buy rate + <b>markup %</b>, plus fuel, pickup fee and GST. Changes go live for new quotes immediately.</p>
   <div class="card"><h3>Global charges</h3><div class="row">${[["gst_percent", "GST %"], ["fuel_percent", "Fuel surcharge %"], ["pickup_fee", "Pickup fee (Rs)"], ["insurance_percent", "Insurance %"], ["insurance_min", "Insurance min (Rs)"], ["ewb_threshold", "E-way bill above (Rs)"], ["max_declared_value", "Max declared (Rs)"]].map(([k, n]) => `<div><label>${n}</label><input type="number" step="any" data-g="${k}" value="${R[k]}" style="width:120px"></div>`).join("")}</div>
   <div class="row" style="margin-top:10px"><div><label>Set markup % on ALL couriers</label><input type="number" id="mall" style="width:100px" placeholder="e.g. 12"></div><button class="btn ghost sm" id="mapply">Apply to all</button><button class="btn ghost sm" id="addoffer">+ Add courier option</button></div></div><div id="rl"></div>
   <p><button class="btn" id="rsave">Save all rates</button> <button class="btn ghost" id="rreset">Reset to built-in sample sheet</button></p>`;
@@ -424,6 +463,46 @@ async function viewAwb() {
     $("#amsg").innerHTML = r.ok ? `<div class="notice ok">Added ${r.added}${r.duplicates ? `, ${r.duplicates} already existed` : ""}${r.invalid ? `, ${r.invalid} invalid skipped` : ""}${r.allotted ? `. ${r.allotted} waiting booking(s) got their AWB and were notified.` : "."}</div>` : `<div class="notice bad">${esc(r.error || "Failed")}</div>`;
     b.disabled = false; if (r.ok) { $("#an").value = ""; setTimeout(viewAwb, 1800); }
   };
+}
+
+/* ------------------------------------------------------------------ courier switches */
+async function viewCouriers() {
+  const j = await api("/api/admin/couriers"); if (!j.ok) { main().innerHTML = `<div class="notice bad">${esc(j.error)}</div>`; return; }
+  const on = new Set(j.on);
+  main().innerHTML = `<h1>Courier partners</h1><p class="sub">Switch on only the companies you have a written tie-up or account with. Customers see and can book <b>only the couriers that are ON</b>; the others stay here for later. Changes apply immediately.</p>
+  <div class="card"><div class="tw"><table><thead><tr><th>Courier</th><th>Rate options</th><th>Shown to customers</th><th></th></tr></thead><tbody>${j.couriers.map((c) => `<tr><td><b>${esc(c.name)}</b></td><td>${j.offers.filter((o) => o.courier === c.id && o.active).length} active</td><td>${on.has(c.id) ? '<span class="tag ok">Enabled</span>' : '<span class="tag">Disabled</span>'}</td><td><button type="button" class="btn sm ${on.has(c.id) ? "bad" : ""}" data-c="${esc(c.id)}" data-on="${on.has(c.id) ? 0 : 1}">${on.has(c.id) ? "Disable" : "Enable"}</button></td></tr>`).join("")}</tbody></table></div></div>
+  <div class="notice warn">A courier with 0 rate options will not appear even when enabled - add its rates in <b>Rates</b>. Enter your real buy rates before enabling: the built-in numbers are samples.</div>`;
+  $$("[data-c]", main()).forEach((b) => (b.onclick = async () => { b.disabled = true; const r = await api("/api/admin/couriers", { id: b.dataset.c, on: b.dataset.on === "1" }); toast(r.ok ? "Saved" : r.error || "Failed"); viewCouriers(); }));
+}
+
+/* ------------------------------------------------------------------ carrier wallet ledger */
+async function viewWallet() {
+  const j = await api("/api/admin/wallet"); if (!j.ok) { main().innerHTML = `<div class="notice bad">${esc(j.error)}</div>`; return; }
+  const name = (id) => (j.couriers.find((c) => c.id === id) || {}).name || id;
+  main().innerHTML = `<h1>Wallet</h1><p class="sub">Your record of money kept with each courier. <b>This page does not move money.</b> Recharge in the courier's own panel (for Delhivery: Delhivery One), then enter the same amount here. Each AWB then deducts our estimated buy cost; a cancelled booking adds it back. Match it with the courier's statement every week.</p>
+  <div class="card"><div class="tw"><table><thead><tr><th>Courier</th><th class="r">Recharged</th><th class="r">Used (estimate)</th><th class="r">Balance</th></tr></thead><tbody>${j.balances.map((b) => `<tr><td>${esc(name(b.courier))}</td><td class="r">${inr(b.recharged)}</td><td class="r">${inr(b.spent)}</td><td class="r"><b>${inr(b.balance)}</b> ${j.low && b.balance < j.low * 100 ? '<span class="tag bad">low</span>' : ""}</td></tr>`).join("") || '<tr><td colspan="4">No entries yet</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h3>Add money / correction</h3><div class="row"><div><label>Courier</label><select id="wc">${j.couriers.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></div><div><label>Amount (Rs, use - to correct down)</label><input id="wa" type="number" step="0.01"></div><div class="grow"><label>UTR / transaction ID / note</label><input id="wn" style="width:100%"></div><button class="btn" id="wadd" type="button">Save entry</button></div>
+  <div class="row" style="margin-top:10px"><div><label>Alert me when a balance is below (Rs)</label><input id="wl" type="number" value="${esc(j.low || "")}"></div><button class="btn ghost sm" id="wls" type="button">Save alert level</button></div></div>
+  <div class="card"><h3>Statement</h3><div class="tw"><table><thead><tr><th>When</th><th>Courier</th><th>Type</th><th>Booking</th><th>Note</th><th class="r">Amount</th></tr></thead><tbody>${j.entries.map((e) => `<tr><td>${esc(String(e.at).slice(0, 16).replace("T", " "))}</td><td>${esc(name(e.courier))}</td><td>${esc(e.type)}</td><td>${esc(e.ref || "-")}</td><td>${esc(e.note)}</td><td class="r">${inr(e.amount)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  $("#wadd").onclick = async () => { const b = $("#wadd"); b.disabled = true; const r = await api("/api/admin/wallet-add", { courier: $("#wc").value, amount: $("#wa").value, note: $("#wn").value }); toast(r.ok ? "Saved" : r.error || "Failed"); if (r.ok) viewWallet(); else b.disabled = false; };
+  $("#wls").onclick = async () => { const r = await api("/api/admin/wallet-low", { low: $("#wl").value }); toast(r.ok ? "Saved" : "Failed"); if (r.ok) viewWallet(); };
+}
+
+/* ------------------------------------------------------------------ Delhivery API + serviceability */
+async function viewDlv() {
+  const j = await api("/api/admin/delhivery"); if (!j.ok) { main().innerHTML = `<div class="notice bad">${esc(j.error)}</div>`; return; }
+  const today = istToday();
+  main().innerHTML = `<h1>Delhivery API</h1><p class="sub">API token: <span class="tag ${j.token ? "ok" : "bad"}">${j.token ? "set" : "not set"}</span> &middot; Mode: <span class="tag ${j.mode === "production" ? "ok" : ""}">${esc(j.mode)}</span> &middot; The token is stored only as a Cloudflare secret, never here.</p>
+  <div class="card"><h3>Check PIN serviceability</h3><div class="row"><div><label>PIN code</label><input id="sp" maxlength="6" inputmode="numeric"></div><button class="btn" id="spb" type="button">Check</button></div><div id="spo" style="margin-top:8px"></div></div>
+  <div class="card"><h3>Automatic AWB</h3><label><input type="checkbox" id="da" ${j.auto ? "checked" : ""}> Create the Delhivery shipment and AWB automatically after payment</label>
+  <div class="row" style="margin-top:8px"><div><label>Default pickup location (exact name registered in Delhivery)</label><input id="dw0" value="${esc(j.wh.default || "")}" placeholder="${esc(j.envWarehouse || "warehouse name")}"></div><div><label>Default HSN code of goods</label><input id="dh" value="${esc(j.hsn)}" placeholder="ask your CA"></div></div>
+  ${j.partners.length ? `<p class="sub">Partner-wise pickup locations (only for partners whose address is registered as a warehouse in your Delhivery account):</p><div class="grid3">${j.partners.map((p) => `<div><label>${esc(p.name)}</label><input data-wh="${esc(p.id)}" value="${esc(j.wh[p.id] || "")}" placeholder="uses default"></div>`).join("")}</div>` : ""}
+  <p><button class="btn" id="dsv" type="button">Save</button></p>
+  <div class="notice warn">Delhivery collects from the <b>registered pickup location</b>, not from each customer's door. Your local partner first brings the parcel there.</div></div>
+  <div class="card"><h3>Request a Delhivery pickup</h3><div class="row"><div><label>Location name</label><input id="pl2" value="${esc(j.wh.default || j.envWarehouse)}"></div><div><label>Date</label><input id="pd" type="date" value="${today}" min="${today}"></div><div><label>Time</label><input id="pt" type="time" value="16:00"></div><div><label>Parcels</label><input id="pc" type="number" min="1" value="1" style="width:90px"></div><button class="btn" id="pgo" type="button">Request pickup</button></div><div id="po" style="margin-top:8px"></div></div>`;
+  $("#spb").onclick = async () => { const r = await api("/api/admin/serviceability", { pin: $("#sp").value }); $("#spo").innerHTML = r.ok ? (r.serviceable ? `<div class="notice ok">Serviceable ${esc(r.district)} &middot; Prepaid: ${r.prepaid ? "yes" : "no"} &middot; Pickup: ${r.pickup ? "yes" : "no"} ${esc(r.remarks)}</div>` : '<div class="notice bad">Delhivery does not serve this PIN.</div>') : `<div class="notice bad">${esc(r.error)}</div>`; };
+  $("#dsv").onclick = async () => { const wh = { default: $("#dw0").value }; $$("[data-wh]").forEach((i) => (wh[i.dataset.wh] = i.value)); const r = await api("/api/admin/delhivery", { auto: $("#da").checked, hsn: $("#dh").value, wh }); toast(r.ok ? "Saved" : r.error || "Failed"); };
+  $("#pgo").onclick = async () => { const b = $("#pgo"); b.disabled = true; const r = await api("/api/admin/dlv-pickup", { location: $("#pl2").value, date: $("#pd").value, time: $("#pt").value, count: $("#pc").value }); $("#po").innerHTML = r.ok ? `<div class="notice ok">Pickup requested. ID ${esc(r.pickupId)}</div>` : `<div class="notice bad">${esc(r.error)}</div>`; b.disabled = false; };
 }
 
 async function partnerView() {

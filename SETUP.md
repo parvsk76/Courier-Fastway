@@ -115,6 +115,31 @@ Blue Dart live tracking by AWB still works if you add `BLUEDART_*` secrets.)
    *Picked up*; the customer is notified. Partners only see their own parcels.
 6. Not built: creating the shipment inside the carrier's own system through its API. Numbers in the pool must be ones the carrier has really issued to you.
 
+### 8b. Delhivery API (serviceability, automatic AWB, pickup, tracking)
+
+Official docs: https://delhivery-express-api-doc.readme.io/reference
+
+1. From your Delhivery account manager get: **API token** (test token first, production token after testing), the exact **client name**, and register your **pickup location (warehouse)** - its name must match exactly, including capitals. Ask in writing that your account may ship parcels for your customers (reseller / aggregator use).
+2. Cloudflare Pages -> Settings -> Variables and Secrets:
+
+| Name | Value |
+|---|---|
+| `DELHIVERY_TOKEN` | the API token (Secret) |
+| `DELHIVERY_WAREHOUSE` | default pickup location name |
+| `DELHIVERY_ENV` | leave unset for the **staging** (test) server; set `production` only after testing |
+
+3. Redeploy, then Admin -> **Delhivery API**: check a PIN, enter the default HSN code (ask your CA), tick *Create the shipment and AWB automatically*, Save.
+4. Make a test booking. The AWB appears on the order and label. If Delhivery rejects it, the reason is shown on the order; fix it and press *Allot AWB*.
+5. Orders -> *Sync Delhivery status* updates up to 8 shipments per click (there is no automatic timer). Delhivery webhooks are not built.
+6. Delhivery collects from the registered pickup location, **not** from each customer's door: your local partner brings the parcel there.
+7. PIN serviceability blocks a booking only in `production` mode.
+8. **Not verified:** this code was written from the public docs and tested against a simulated Delhivery. Some request/response field names are not shown in the public docs - confirm them with your staging token before going live.
+
+### 8c. Courier switches and wallet
+
+* Admin -> **Courier partners**: only enabled couriers are shown to customers (default: Delhivery and Blue Dart). Blog text may still name other companies for information.
+* Admin -> **Wallet** is a ledger only. Money is added in the courier's own panel; no courier wallet top-up API appears in Delhivery's public docs.
+
 ## 9. Search Console / SEO
 
 * Add the property `https://courier.fastway.live/` (DNS TXT verification, no code needed), submit `https://courier.fastway.live/sitemap.xml`, then URL-Inspect the home page -> *Request indexing*.
