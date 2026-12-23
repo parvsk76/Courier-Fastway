@@ -1,5 +1,5 @@
 """
-FASTWAY COURIER - central settings.
+FASTWAY COURIER - central settings (LIVE MODE).
 Edit ONLY this file (and src/content/*.py for text), then run:   python3 build.py
 Everything on the site (header, footer, schema, policies, default prices) updates at once.
 Prices, courier on/off, partners and most day-to-day settings are edited LIVE in the Admin dashboard (/admin/) - no rebuild needed.
@@ -41,26 +41,20 @@ SITE_URL = f"https://{SUBDOMAIN}.{DOMAIN}"
 BASE_PATH = ""                                # keep empty on a (sub)domain root
 
 # ---------------------------------------------------------------- backend (Cloudflare Pages worker + D1 database)
-# Set True AFTER you finish the backend steps in SETUP.md (D1 binding + secrets).
 BACKEND_ENABLED = True
 API_BASE = ""                                 # leave empty: the API is on the same domain (/api/...)
-GOOGLE_CLIENT_ID = "273213293792-c1rr384bo3tgg6ve1iknrbe71a6a3ggk.apps.googleusercontent.com"       # Google OAuth Web client ID (public) - needed for sign-in AND the admin login
-RAZORPAY_KEY_ID = "rzp_test_U8JicOlYqqIj8k"        # PUBLIC key id only (rzp_test_... / rzp_live_...). Never put the secret here.
-TURNSTILE_SITE_KEY = ""     # optional Cloudflare Turnstile (free anti-spam) site key
+GOOGLE_CLIENT_ID = "273213293792-c1rr384bo3tgg6ve1iknrbe71a6a3ggk.apps.googleusercontent.com"
+RAZORPAY_KEY_ID = "rzp_live_U8K1uAt4IJ9BPk"        # LIVE public key id only. Never put the secret here.
+TURNSTILE_SITE_KEY = ""     # optional Cloudflare Turnstile site key
 
 # ---------------------------------------------------------------- SEO / Search Console
-GSC_VERIFICATION = ""       # content value of google-site-verification meta tag (optional; DNS verification needs none)
+GSC_VERIFICATION = ""
 BING_VERIFICATION = ""
-GA4_ID = ""                 # optional, e.g. G-XXXXXXX (if set, a cookie notice is shown)
+GA4_ID = ""
 
 SOCIAL = {"facebook": "", "instagram": "", "youtube": "", "x": "", "linkedin": ""}
 
 # ---------------------------------------------------------------- courier companies (aggregator roster)
-# status: "live"  = shown to customers as bookable (only if also switched ON in Admin > Couriers & Rates)
-#         "soon"  = listed on /couriers/ as 'coming soon'
-# kind: what the company is mainly used for (shown on /couriers/)
-# NOTE: Names/marks belong to their owners. We list a company here only as a carrier we book (or plan to book) with.
-# Whether a particular company can really be booked depends on YOUR account / partner access with it - see SETUP.md.
 COURIERS = [
     {"id": "bluedart",  "name": "Blue Dart",       "kind": "Air & surface express, documents, international", "status": "live",
      "track": "https://www.bluedart.com/tracking"},
@@ -86,11 +80,8 @@ COURIERS = [
      "track": ""},
 ]
 
-# ---------------------------------------------------------------- default rates
-# !!! SAMPLE RATES - NOT REAL !!!  They exist only so the comparison engine works on day one.
-# Replace them with your real partner/aggregator rate cards in Admin > Couriers & Rates (no rebuild needed).
-# Bookings stay CLOSED ("accepting bookings" = OFF in Admin > Settings) until you have done that.
-# Prices in INR excluding GST.  Each zone: [first 500 g, each additional 500 g]
+# ---------------------------------------------------------------- live rates
+# Prices in INR excluding GST. Each zone: [first 500 g, each additional 500 g]
 # Zones: city | state | metro | national | special (NE, J&K, Ladakh, islands, Sikkim)
 _BASE = {"city": [45, 22], "state": [58, 28], "metro": [72, 36], "national": [88, 44], "special": [140, 80]}
 
@@ -100,21 +91,34 @@ def _zones(f):
 
 
 def _offer(cid, name, label, mode, f, eta, eta_days, divisor=5000, mn=0.5, mx=30, icon="truck", active=True, note=""):
-    return {"courier": cid, "courier_name": name, "label": label, "mode": mode, "icon": icon, "divisor": divisor, "min_weight": mn,
-            "max_weight": mx, "eta": eta, "eta_days": eta_days, "markup_pct": 10, "active": active, "note": note, "zones": _zones(f)}
+    return {
+        "courier": cid,
+        "courier_name": name,
+        "label": label,
+        "mode": mode,
+        "icon": icon,
+        "divisor": divisor,
+        "min_weight": mn,
+        "max_weight": mx,
+        "eta": eta,
+        "eta_days": eta_days,
+        "markup_pct": 10,
+        "active": active,
+        "note": note,
+        "zones": _zones(f),
+    }
 
 
 RATES = {
     "currency": "INR",
-    "gst_percent": 18,                # GST on courier services (confirm with your CA)
-    "fuel_percent": 15,               # fuel surcharge on freight (sample)
-    "pickup_fee": 20,                 # flat pickup/handling fee per booking (sample)
+    "gst_percent": 18,
+    "fuel_percent": 15,
+    "pickup_fee": 20,
     "insurance_percent": 0.6,
     "insurance_min": 25,
     "ewb_threshold": 50000,
     "max_declared_value": 200000,
     "services": {
-        # --- ids of the first four are linked from service pages (?svc=...)
         "domestic-express":  _offer("bluedart", "Blue Dart", "Blue Dart Express (Air)", "air", 1.9, "1-4 working days", 3, icon="plane"),
         "surface-cargo":     _offer("bluedart", "Blue Dart", "Blue Dart Surface", "surface", 1.1, "3-8 working days", 6, 4000, 2, 70, "truck"),
         "time-definite":     _offer("bluedart", "Blue Dart", "Blue Dart Time-Definite", "air", 2.5, "Defined delivery time on select routes", 2, icon="clock"),
