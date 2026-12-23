@@ -155,4 +155,4 @@ Official docs: https://delhivery-express-api-doc.readme.io/reference
 - [ ] Refund test (Admin -> booking -> Cancel & refund) produced a credit note
 - [ ] Razorpay Live keys in place; webhook added
 - [ ] GST invoice wording checked by your CA (SAC 996812, 18%)
-- [ ] `python3 build.py` shows PASSED; Search Console sitemap submitted
+- [ ] `python3 build.py` shows PASSED; Search Console sitemap submitted.
