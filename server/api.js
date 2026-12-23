@@ -322,7 +322,7 @@ async function createOrder(env, req, sess) {
   const r = await buildBooking(env, d, s);
   if (r.error) return { ok: false, error: r.error };
   const { q, rec } = r;
-  if (rec.courier === "delhivery" && env.DELHIVERY_TOKEN && env.DELHIVERY_ENV === "production") {
+  if (rec.courier === "delhivery" && env.DELHIVERY_TOKEN && dlvMode(env) === "production") {
     const pin = await dlvPin(env, rec.to_pin);
     if (pin.known && (!pin.serviceable || !pin.prepaid)) return { ok: false, error: `Delhivery does not deliver prepaid parcels to PIN ${rec.to_pin}. Please choose another courier.` };
   }
@@ -389,12 +389,31 @@ async function walletDebit(env, b) {
 }
 
 // ---------------------------------------------------------------- Delhivery Express (B2C) API - needs DELHIVERY_TOKEN issued to your own account
-const dlvBase = (env) => (env.DELHIVERY_ENV === "production" ? "https://track.delhivery.com" : "https://staging-express.delhivery.com");
+const DLV_HOSTS = { production: "https://track.delhivery.com", staging: "https://staging-express.delhivery.com" };
+const dlvMode = (env) => (/^(prod|live)/i.test(String(env.DELHIVERY_MODE || env.DELHIVERY_ENV || "").trim()) ? "production" : "staging");
+const dlvBase = (env) => DLV_HOSTS[dlvMode(env)];
+const dlvToken = (env) => String(env.DELHIVERY_TOKEN || "").trim().replace(/^token\s+/i, "");
+/* Default goods HSN heading per content type (editable in Admin > Delhivery API; confirm with a CA). */
+const HSN_DEFAULTS = { documents: "4911", garments: "6211", books: "4901", electronics: "8543", fragile: "7013", cosmetics: "3304", food: "2106", medicine: "3004", jewellery: "7117", spares: "8708", handicraft: "4420", other: "" };
+function hsnFor(s, type) { let m = {}; try { m = JSON.parse(s.dlv_hsn_map || "{}"); } catch { /* none */ } return m[type] || HSN_DEFAULTS[type] || s.dlv_hsn || ""; }
+/** Tries the token on both Delhivery servers so a wrong mode or wrong token is obvious. */
+async function dlvTest(env) {
+  if (!dlvToken(env)) return { ok: false, error: "DELHIVERY_TOKEN is not set (add it in Cloudflare and redeploy)" };
+  const res = {};
+  for (const m of ["production", "staging"]) {
+    try { const r = await fetch(DLV_HOSTS[m] + "/c/api/pin-codes/json/?filter_codes=110001", { headers: { authorization: "Token " + dlvToken(env), accept: "application/json" } }); res[m] = r.status; }
+    catch { res[m] = 0; }
+  }
+  const mode = dlvMode(env), other = mode === "production" ? "staging" : "production";
+  if (res[mode] === 200) return { ok: true, message: `Connected: the token works on the ${mode} server.` };
+  if (res[other] === 200) return { ok: false, error: `The token works on the ${other} server, but the site is set to ${mode}. Set DELHIVERY_MODE = ${other} in Cloudflare and redeploy.` };
+  return { ok: false, error: `Delhivery rejected the token (production HTTP ${res.production}, staging HTTP ${res.staging}). Copy the "Existing API Token" from Delhivery One > API Setup (not the MCP client id/secret), or use "Request Live API Token", then save it as DELHIVERY_TOKEN and redeploy.` };
+}
 const dlvClean = (v) => String(v ?? "").replace(/[&#%;\\]/g, " ").replace(/\s+/g, " ").trim();
 async function dlv(env, path, { method = "GET", body, type } = {}) {
-  if (!env.DELHIVERY_TOKEN) return { ok: false, status: 0, data: null, text: "DELHIVERY_TOKEN is not set" };
+  if (!dlvToken(env)) return { ok: false, status: 0, data: null, text: "DELHIVERY_TOKEN is not set" };
   try {
-    const headers = { authorization: "Token " + env.DELHIVERY_TOKEN, accept: "application/json" }; if (type) headers["content-type"] = type;
+    const headers = { authorization: "Token " + dlvToken(env), accept: "application/json" }; if (type) headers["content-type"] = type;
     const r = await fetch(dlvBase(env) + path, { method, headers, body });
     const text = await r.text(); let data = null; try { data = JSON.parse(text); } catch { /* not JSON */ }
     return { ok: r.ok, status: r.status, data, text: text.slice(0, 500) };
@@ -403,7 +422,7 @@ async function dlv(env, path, { method = "GET", body, type } = {}) {
 /** known=false means the API could not tell us; callers must not block a booking on that. */
 async function dlvPin(env, pin) {
   const r = await dlv(env, `/c/api/pin-codes/json/?filter_codes=${encodeURIComponent(pin)}`);
-  if (!r.ok || !Array.isArray(r.data?.delivery_codes)) return { known: false, error: `HTTP ${r.status}: ${r.text}` };
+  if (!r.ok || !Array.isArray(r.data?.delivery_codes)) return { known: false, error: r.status === 401 ? `HTTP 401: the ${dlvMode(env)} server rejected the token - press "Test connection" above.` : `HTTP ${r.status}: ${r.text}` };
   const pc = r.data.delivery_codes[0]?.postal_code;
   if (!pc) return { known: true, serviceable: false };
   return { known: true, serviceable: true, prepaid: pc.pre_paid !== "N", pickup: pc.pickup !== "N", district: pc.district || "", remarks: pc.remarks || "" };
@@ -418,7 +437,7 @@ async function dlvCreate(env, b, s) {
     name: dlvClean(b.receiver_name), add: dlvClean(b.receiver_address), pin: b.to_pin, phone: b.receiver_phone, country: "India",
     order: b.ref, payment_mode: "Prepaid", total_amount: b.declared || 0, quantity: "1", weight: Math.round((b.weight || 0.5) * 1000),
     products_desc: dlvClean(b.content_type || "parcel"), shipping_mode: b.mode === "air" ? "Express" : "Surface",
-    seller_name: dlvClean(CONF.name), seller_add: dlvClean(CONF.address), seller_gst_tin: CONF.gstin, hsn_code: s.dlv_hsn || "", seller_inv: b.invoice_no || "",
+    seller_name: dlvClean(CONF.name), seller_add: dlvClean(CONF.address), seller_gst_tin: CONF.gstin, hsn_code: hsnFor(s, b.content_type), seller_inv: b.invoice_no || "",
     ...(extra.l && extra.b && extra.h ? { shipment_length: String(extra.l), shipment_width: String(extra.b), shipment_height: String(extra.h) } : {}),
     ...(b.ewaybill ? { ewbn: b.ewaybill } : {}),
   };
@@ -797,14 +816,17 @@ export default {
         if (P === "/api/admin/wallet-low" && M === "POST") { const d = await req.json(); await setSetting(env, "wallet_low", Math.max(0, Number(d.low) || 0)); return json({ ok: true }, 200, h); }
         if (P === "/api/admin/delhivery" && M === "GET") {
           const s = await getSettings(env); let wh = {}; try { wh = JSON.parse(s.dlv_wh || "{}"); } catch { /* none */ }
-          return json({ ok: true, token: !!env.DELHIVERY_TOKEN, mode: env.DELHIVERY_ENV === "production" ? "production" : "staging", auto: s.dlv_auto === "1", hsn: s.dlv_hsn || "", wh, envWarehouse: env.DELHIVERY_WAREHOUSE || "", partners: await qa(env, "SELECT id,name FROM partners ORDER BY name") }, 200, h);
+          return json({ ok: true, token: !!env.DELHIVERY_TOKEN, mode: dlvMode(env), hsnMap: Object.fromEntries(Object.keys(HSN_DEFAULTS).map((k) => [k, hsnFor({ ...s, dlv_hsn: "" }, k)])), auto: s.dlv_auto === "1", hsn: s.dlv_hsn || "", wh, envWarehouse: env.DELHIVERY_WAREHOUSE || "", partners: await qa(env, "SELECT id,name FROM partners ORDER BY name") }, 200, h);
         }
         if (P === "/api/admin/delhivery" && M === "POST") {
           const d = await req.json();
+          if (d.auto && !env.DELHIVERY_WAREHOUSE && !clean(d.wh?.default, 80)) return json({ ok: false, error: "Enter the default pickup location name before switching automatic AWB on" }, 200, h);
+          if (d.hsnMap) await setSetting(env, "dlv_hsn_map", JSON.stringify(Object.fromEntries(Object.keys(HSN_DEFAULTS).map((k) => [k, clean(d.hsnMap[k], 10).replace(/\D/g, "")]))));
           await setSetting(env, "dlv_auto", d.auto ? "1" : "0"); await setSetting(env, "dlv_hsn", clean(d.hsn, 10));
           await setSetting(env, "dlv_wh", JSON.stringify(Object.fromEntries(Object.entries(d.wh || {}).slice(0, 200).map(([k, v]) => [clean(k, 10), clean(v, 80)]).filter(([, v]) => v))));
           return json({ ok: true }, 200, h);
         }
+        if (P === "/api/admin/dlv-test" && M === "POST") return json(await dlvTest(env), 200, h);
         if (P === "/api/admin/serviceability" && M === "POST") {
           const d = await req.json(); if (!isPin(d.pin)) return json({ ok: false, error: "Enter a valid 6-digit PIN" }, 200, h);
           const r = await dlvPin(env, d.pin);

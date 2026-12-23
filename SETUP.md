@@ -126,13 +126,13 @@ Official docs: https://delhivery-express-api-doc.readme.io/reference
 |---|---|
 | `DELHIVERY_TOKEN` | the API token (Secret) |
 | `DELHIVERY_WAREHOUSE` | default pickup location name |
-| `DELHIVERY_ENV` | leave unset for the **staging** (test) server; set `production` only after testing |
+| `DELHIVERY_MODE` | `production` for a live token; leave unset for the **staging** (test) server |
 
 3. Redeploy, then Admin -> **Delhivery API**: check a PIN, enter the default HSN code (ask your CA), tick *Create the shipment and AWB automatically*, Save.
 4. Make a test booking. The AWB appears on the order and label. If Delhivery rejects it, the reason is shown on the order; fix it and press *Allot AWB*.
 5. Orders -> *Sync Delhivery status* updates up to 8 shipments per click (there is no automatic timer). Delhivery webhooks are not built.
 6. Delhivery collects from the registered pickup location, **not** from each customer's door: your local partner brings the parcel there.
-7. PIN serviceability blocks a booking only in `production` mode.
+7. PIN serviceability blocks a booking only in `production` mode. Use *Test connection* to check the token and mode.
 8. **Not verified:** this code was written from the public docs and tested against a simulated Delhivery. Some request/response field names are not shown in the public docs - confirm them with your staging token before going live.
 
 ### 8c. Courier switches and wallet
@@ -155,4 +155,4 @@ Official docs: https://delhivery-express-api-doc.readme.io/reference
 - [ ] Refund test (Admin -> booking -> Cancel & refund) produced a credit note
 - [ ] Razorpay Live keys in place; webhook added
 - [ ] GST invoice wording checked by your CA (SAC 996812, 18%)
-- [ ] `python3 build.py` shows PASSED; Search Console sitemap submitted.
+- [ ] `python3 build.py` shows PASSED; Search Console sitemap submitted
