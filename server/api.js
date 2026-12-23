@@ -1,6 +1,6 @@
 // Fastway Courier - backend: Cloudflare Pages worker (advanced mode) + D1 database. Same domain as the site.
 // Public : /api/rates /api/order /api/verify /api/razorpay-webhook /api/contact /api/partner-apply /api/track /api/invoice /api/label
-//          /api/auth/google /api/me /api/logout /api/my-bookings
+//          /api/auth/google /api/auth/login /api/auth/code /api/auth/set-password /api/me /api/logout /api/my-bookings
 // Admin  : /api/admin/*  (Google-verified e-mails listed in ADMIN_EMAILS only)      Partner: /api/partner/*  (active partner e-mails)
 // Secrets live in Cloudflare Pages > Settings > Variables and Secrets - see SETUP.md. Nothing secret is in the website.
 // RATES (full sheet incl. buy rates) and CONF (business details) are injected by build.py into dist/_worker.js.
@@ -96,6 +96,9 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS ix_awb ON awb_pool(courier,status)`,
   `CREATE TABLE IF NOT EXISTS wallet(id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, courier TEXT, type TEXT, amount INTEGER, ref TEXT, note TEXT, by TEXT)`,
   `CREATE INDEX IF NOT EXISTS ix_w ON wallet(courier,ref)`,
+  `CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY, name TEXT, pass TEXT, sv INTEGER, created TEXT)`,
+  `CREATE TABLE IF NOT EXISTS auth_codes(email TEXT PRIMARY KEY, code TEXT, exp INTEGER, tries INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS auth_limit(key TEXT PRIMARY KEY, n INTEGER, until INTEGER)`,
   `CREATE TABLE IF NOT EXISTS notif_log(id INTEGER PRIMARY KEY AUTOINCREMENT, ref TEXT, at TEXT, channel TEXT, recipient TEXT, ok INTEGER, info TEXT)`,
 ];
 let schemaReady = false;
@@ -692,6 +695,71 @@ async function refund(env, d, by) {
 }
 
 // ---------------------------------------------------------------- router
+// ---------------------------------------------------------------- email + password accounts (ownership of the e-mail is always proved with a code)
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const PBKDF2_ITER = 100000;                       // highest value Cloudflare Workers accepts
+async function hashPassword(env, password, salt = toHex(crypto.getRandomValues(new Uint8Array(16))), iter = PBKDF2_ITER) {
+  const peppered = await hmacHex(env.SESSION_SECRET, "pw|" + password);
+  const key = await crypto.subtle.importKey("raw", enc.encode(peppered), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: iter }, key, 256);
+  return `${iter}$${salt}$${toHex(bits)}`;
+}
+/** Counter with a time window; returns false once the limit is used up. */
+async function allow(env, key, limit, windowMs) {
+  const now = Date.now(), r = await q1(env, "SELECT n, until FROM auth_limit WHERE key=?", key);
+  if (!r || r.until < now) { await qr(env, "INSERT OR REPLACE INTO auth_limit(key,n,until) VALUES(?,?,?)", key, 1, now + windowMs); return true; }
+  if (r.n >= limit) return false;
+  await qr(env, "UPDATE auth_limit SET n=n+1 WHERE key=?", key); return true;
+}
+async function authApi(env, req, P, h) {
+  const fail = (error, status = 200) => json({ ok: false, error }, status, h);
+  if (!env.SESSION_SECRET) return fail("Sign-in not configured", 503);
+  const d = await req.json().catch(() => ({})), email = String(d.email || "").trim().toLowerCase().slice(0, 120);
+  if (!/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(email)) return fail("Enter a valid email address");
+  const ip = req.headers.get("cf-connecting-ip") || "local";
+  const signIn = async (u) => json({ ok: true, user: { email: u.email, name: u.name } }, 200, { ...h, "set-cookie": cookie(await signSession(env, { email: u.email, name: u.name, pv: u.sv }), 30 * 86400, req) });
+
+  if (P === "/api/auth/code") {
+    if (!(await allow(env, "cool:" + email, 1, 60000))) return fail("A code was just sent. Wait one minute before asking again.");
+    if (!(await allow(env, "mail:" + email, 5, 3600000)) || !(await allow(env, "ip:" + ip, 20, 3600000))) return fail("Too many code requests. Try again in an hour.");
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+    await qr(env, "INSERT OR REPLACE INTO auth_codes(email,code,exp,tries) VALUES(?,?,?,0)", email, await hmacHex(env.SESSION_SECRET, `code|${email}|${code}`), Date.now() + 600000);
+    const sent = await sendMail(env, email, `Your ${CONF.name} verification code`, `Your verification code is ${code}\n\nIt is valid for 10 minutes. If you did not ask for it, ignore this message. Never share this code with anyone.`, "auth");
+    if (!sent) { await qr(env, "DELETE FROM auth_limit WHERE key=?", "cool:" + email); return fail("The email could not be sent. Please try later or sign in with Google."); }
+    return json({ ok: true }, 200, h);
+  }
+  if (P === "/api/auth/set-password") {
+    const password = String(d.password || "");
+    if (password.length < 8 || password.length > 100) return fail("Password must be 8 to 100 characters");
+    const c = await q1(env, "SELECT * FROM auth_codes WHERE email=?", email);
+    if (!c || c.exp < Date.now() || c.tries >= 5) return fail("The code has expired. Ask for a new one.");
+    await qr(env, "UPDATE auth_codes SET tries=tries+1 WHERE email=?", email);
+    if (!safeEq(c.code, await hmacHex(env.SESSION_SECRET, `code|${email}|${String(d.code || "").trim()}`))) return fail("Wrong code");
+    const old = await q1(env, "SELECT * FROM users WHERE email=?", email);
+    const u = { email, name: clean(d.name, 80) || old?.name || email.split("@")[0], sv: (old?.sv || 0) + 1 };
+    await qr(env, "INSERT OR REPLACE INTO users(email,name,pass,sv,created) VALUES(?,?,?,?,?)", email, u.name, await hashPassword(env, password), u.sv, old?.created || new Date().toISOString());
+    await qr(env, "DELETE FROM auth_codes WHERE email=?", email);
+    await qr(env, "DELETE FROM auth_limit WHERE key=?", "login:" + email);
+    return signIn(u);
+  }
+  if (P === "/api/auth/login") {
+    if (!(await allow(env, "login:" + email, 5, 900000)) || !(await allow(env, "lip:" + ip, 30, 900000))) return fail("Too many attempts. Wait 15 minutes or use Forgot password.");
+    const u = await q1(env, "SELECT * FROM users WHERE email=?", email), password = String(d.password || "").slice(0, 100);
+    const [iter, salt] = u ? u.pass.split("$") : [PBKDF2_ITER, "no-such-user"];
+    const got = await hashPassword(env, password, salt, Number(iter));
+    if (!u || !safeEq(u.pass, got)) return fail("Wrong email or password");
+    await qr(env, "DELETE FROM auth_limit WHERE key=?", "login:" + email);
+    return signIn(u);
+  }
+  return fail("Not found", 404);
+}
+/** A password reset signs out every older password session. */
+async function liveSession(env, req) {
+  const s = await getSession(env, req);
+  if (!s || s.pv === undefined) return s;
+  try { await ensureDb(env); const u = await q1(env, "SELECT sv FROM users WHERE email=?", s.email); return u && u.sv === s.pv ? s : null; } catch { return null; }
+}
+
 export default {
   async fetch(req, env, ctx) {
     CTX = ctx || null;
@@ -709,7 +777,8 @@ export default {
         return json({ ok: true, user: { email: u.email, name: u.name, picture: u.picture } }, 200, { ...h, "set-cookie": cookie(val, 30 * 86400, req) });
       }
       if (P === "/api/logout" && M === "POST") return json({ ok: true }, 200, { ...h, "set-cookie": cookie("", 0, req) });
-      const sess = await getSession(env, req);
+      if (["/api/auth/code", "/api/auth/set-password", "/api/auth/login"].includes(P) && M === "POST") { await ensureDb(env); return await authApi(env, req, P, h); }
+      const sess = await liveSession(env, req);
       if (P === "/api/me" && M === "GET") return json({ ok: true, user: sess ? { email: sess.email, name: sess.name, picture: sess.picture } : null, admin: !!sess && isAdmin(env, sess.email) }, 200, h);
 
       // ---- everything below needs the database

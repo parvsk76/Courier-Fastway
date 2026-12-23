@@ -1,4 +1,5 @@
 // Fastway Courier - Admin dashboard (admins) + pickup screen (partners). Everything runs against /api/admin/* and /api/partner/*.
+import { mountAuth } from "./authform.js";
 import { quoteAll, formatINR } from "./pricing.js";
 import { buildGstWorkbook, buildEarningsWorkbook, gstRows } from "./gst.js";
 
@@ -103,8 +104,9 @@ async function boot() {
 }
 const signOut = async () => { await api("/api/logout", {}); location.reload(); };
 function loginScreen() {
-  root.innerHTML = `<div class="center"><div class="login"><h1>${esc(A.biz)} Admin</h1><p>Sign in with your authorised Google account.</p><div class="gbtn" id="gbtn"></div><div class="notice bad" id="gerr" style="display:none"></div><p style="font-size:.8rem">Only the owner and registered pickup partners can open this area.</p></div></div>`;
-  if (!A.gid) { $("#gerr").style.display = "block"; $("#gerr").textContent = "Google client ID is not set in config.py (GOOGLE_CLIENT_ID) - see SETUP.md step 4."; return; }
+  root.innerHTML = `<div class="center"><div class="login"><h1>${esc(A.biz)} Admin</h1><p>Sign in with your authorised email.</p><div class="gbtn" id="gbtn"></div><div id="pwauth" style="margin-top:10px"></div><div class="notice bad" id="gerr" style="display:none"></div><p style="font-size:.8rem">Only the owner and registered pickup partners can open this area.</p></div></div>`;
+  mountAuth($("#pwauth"), api, () => location.reload());
+  if (!A.gid) { return; }
   const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true;
   s.onload = () => { google.accounts.id.initialize({ client_id: A.gid, callback: async (r) => { const j = await api("/api/auth/google", { credential: r.credential }); if (j.ok) location.reload(); else { $("#gerr").style.display = "block"; $("#gerr").textContent = j.error || "Sign-in failed"; } } }); google.accounts.id.renderButton($("#gbtn"), { theme: "outline", size: "large", shape: "pill", text: "continue_with" }); };
   s.onerror = () => { $("#gerr").style.display = "block"; $("#gerr").textContent = "Could not load Google sign-in."; };

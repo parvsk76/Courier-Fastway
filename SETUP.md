@@ -140,6 +140,13 @@ Official docs: https://delhivery-express-api-doc.readme.io/reference
 * Admin -> **Courier partners**: only enabled couriers are shown to customers (default: Delhivery and Blue Dart). Blog text may still name other companies for information.
 * Admin -> **Wallet** is a ledger only. Money is added in the courier's own panel; no courier wallet top-up API appears in Delhivery's public docs.
 
+### 8d. Email + password login, and the manual workflow
+
+* **Login:** customers, partners and admins can use email + password as well as Google. Sign up and *Forgot password* send a 6-digit code by email, so `BREVO_API_KEY` and a verified `MAIL_FROM` sender are required. Keep `SESSION_SECRET` unchanged: passwords depend on it (if you change it, everyone must use *Forgot password*).
+* Admin access still depends only on the email being in the admin list.
+* If login shows Cloudflare error 1102 (CPU limit) on the free plan, the password hashing is too heavy for that plan: use Google sign-in or the paid Workers plan.
+* **Manual run:** GitHub -> Actions -> *Manual Build and Deploy* -> Run workflow. Leave *deploy* off to only build and audit. To deploy, add repository secrets `CLOUDFLARE_API_TOKEN` (permission: Account / Cloudflare Pages / Edit) and `CLOUDFLARE_ACCOUNT_ID`, then tick *deploy* and give the Pages project name.
+
 ## 9. Search Console / SEO
 
 * Add the property `https://courier.fastway.live/` (DNS TXT verification, no code needed), submit `https://courier.fastway.live/sitemap.xml`, then URL-Inspect the home page -> *Request indexing*.

@@ -1,7 +1,24 @@
-name: Manual Build Trigger
+name: Manual Build and Deploy
 
+# GitHub -> Actions -> "Manual Build and Deploy" -> Run workflow
 on:
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Also deploy to Cloudflare Pages"
+        type: boolean
+        default: false
+      project:
+        description: "Cloudflare Pages project name (needed for deploy)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -11,4 +28,32 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python3 build.py
+      - name: Build site
+        run: python3 build.py
+      - name: Audit pages
+        run: python3 audit.py
+      - name: Keep the built site as a download
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: dist
+          include-hidden-files: true
+      - uses: actions/setup-node@v4
+        if: ${{ inputs.deploy }}
+        with:
+          node-version: "22"
+      - name: Deploy to Cloudflare Pages
+        if: ${{ inputs.deploy }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ inputs.project || vars.CF_PAGES_PROJECT }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID"; exit 1
+          fi
+          if [ -z "$PROJECT" ]; then
+            echo "::error::Give the Cloudflare Pages project name (input, or repository variable CF_PAGES_PROJECT)"; exit 1
+          fi
+          npx --yes wrangler@4 pages deploy dist --project-name="$PROJECT" --branch="$BRANCH"

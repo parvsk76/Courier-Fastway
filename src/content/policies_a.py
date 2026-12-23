@@ -69,6 +69,7 @@ POLICIES_A = [
 
 <h2>1. Data we collect</h2>
 <ul>
+<li><strong>Email account (optional):</strong> your name, email address and a protected (hashed) form of your password. We never store the password itself. One-time verification codes and failed sign-in counts are kept for a short time to protect the account.</li>
 <li><strong>Google sign-in (optional):</strong> if you choose "Sign in with Google", Google gives us your name, email address, profile picture and a Google account identifier. We never see your Google password.</li>
 <li><strong>Contact details:</strong> name, phone number and email address.</li>
 <li><strong>Address details:</strong> sender and receiver names, addresses and PIN codes.</li>

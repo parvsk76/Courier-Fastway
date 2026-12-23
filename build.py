@@ -565,10 +565,10 @@ def page_book():
 
 
 def page_account():
-    body = pagehead([("My account", None)], "My account", "Sign in with Google to see your bookings and autofill your details.", "user") + f'''<div class="wrap"><div class="layout" style="grid-template-columns:minmax(0,1fr) 300px"><div class="prose"><div id="acc"><p>Loading your account&hellip;</p></div>
-<h2>About signing in</h2><p>Signing in is optional. You can always book as a guest. When you sign in with Google we receive your name, email address and profile picture from Google so we can show your bookings and fill in the booking form for you. We never receive your Google password. You can sign out at any time, and you can ask us to delete your account data under our <a href="/policies/privacy-policy/">Privacy Policy</a>.</p></div>
+    body = pagehead([("My account", None)], "My account", "Sign in to see your bookings and autofill your details.", "user") + f'''<div class="wrap"><div class="layout" style="grid-template-columns:minmax(0,1fr) 300px"><div class="prose"><div id="acc"><p>Loading your account&hellip;</p></div>
+<h2>About signing in</h2><p>Signing in is optional. You can always book as a guest. You can use Google or your email address with a password. With email we send a one-time code to confirm the address, and we store only a protected (hashed) form of the password. When you sign in with Google we receive your name, email address and profile picture from Google so we can show your bookings and fill in the booking form for you. We never receive your Google password. You can sign out at any time, and you can ask us to delete your account data under our <a href="/policies/privacy-policy/">Privacy Policy</a>.</p></div>
 <aside class="side">{cta_box("Need to ship something?", "Book in two minutes - signed in or as a guest.", "/book/", "Book now")}</aside></div></div>'''
-    layout("/account/", "My Account - Bookings &amp; Sign-in".replace("&amp;", "&"), f"Sign in with Google to view your {B['name']} bookings, autofill the booking form and track your shipments.", body, noindex=True)
+    layout("/account/", "My Account - Bookings &amp; Sign-in".replace("&amp;", "&"), f"Sign in to view your {B['name']} bookings, autofill the booking form and track your shipments.", body, noindex=True)
 
 
 def page_sitemap():
@@ -688,7 +688,7 @@ def write_static():
     write("_routes.json", json.dumps({"version": 1, "include": ["/api/*"], "exclude": []}))
     LASTMOD_FILE.write_text(json.dumps(LASTMOD, indent=1, sort_keys=True))
     write(".nojekyll", "")
-    write("_headers", "/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: SAMEORIGIN\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n/assets/*\n  Cache-Control: public, max-age=86400\n/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n")
+    write("_headers", "/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: SAMEORIGIN\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(self), microphone=(), geolocation=()\n/assets/*\n  Cache-Control: public, max-age=86400\n/admin/*\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-store\n")
 
 
 def main():

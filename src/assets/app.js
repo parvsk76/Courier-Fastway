@@ -1,3 +1,4 @@
+import { mountAuth } from "./authform.js";
 import { quote, quoteAll, isPin, pinState, formatINR } from "./pricing.js";
 
 const S = window.SSC || {};
@@ -91,7 +92,7 @@ function toast(msg) {
 /* ------------------------------------------------------------ Google sign-in */
 const authReady = (async function auth() {
   const slot = $("#authslot");
-  if (!S.apiOn || !S.gid) { if (slot) slot.remove(); return null; }
+  if (!S.apiOn) { if (slot) slot.remove(); return null; }
   let me = null;
   try { me = (await (await fetch(S.api + "/api/me", { credentials: "include" })).json()).user; } catch { /* offline */ }
   window.SSC_USER = me;
@@ -103,11 +104,13 @@ const authReady = (async function auth() {
     if (!d) {
       d = document.createElement("dialog"); d.className = "signin"; d.setAttribute("aria-label", "Sign in");
       d.innerHTML = `<button class="x" type="button" aria-label="Close">&times;</button><svg class="ic" viewBox="0 0 64 64"><circle class="a" cx="32" cy="22" r="12"/><path class="b" d="M8 58c2-14 12-20 24-20s22 6 24 20z"/></svg>
-        <h2 style="font-size:1.4rem">Sign in to ${esc(S.biz)}</h2><p style="color:var(--muted)">Use your Google account to see your bookings and autofill your details. No password needed.</p><div class="gbtn" id="gbtn"></div>
+        <h2 style="font-size:1.4rem">Sign in to ${esc(S.biz)}</h2><p style="color:var(--muted)">See your bookings and autofill your details.</p>${S.gid ? '<div class="gbtn" id="gbtn"></div><p style="color:var(--muted);margin:4px 0">or</p>' : ""}<div id="pwauth"></div>
         <p class="hint">Sign-in is optional - you can always book as a guest. By continuing you agree to our <a href="${url("/policies/terms-and-conditions/")}">Terms</a> and <a href="${url("/policies/privacy-policy/")}">Privacy Policy</a>.</p><div class="err" id="gerr"></div>`;
       document.body.append(d); $(".x", d).onclick = () => d.close();
+      mountAuth($("#pwauth", d), apiPost, () => location.reload());
     }
     d.showModal();
+    if (!S.gid) return;
     try {
       await loadGsi();
       google.accounts.id.initialize({ client_id: S.gid, ux_mode: "popup", auto_select: false, callback: async (resp) => {
@@ -135,7 +138,7 @@ const authReady = (async function auth() {
   // account page
   const acc = $("#acc");
   if (acc) {
-    if (!me) { acc.innerHTML = '<h2>Please sign in</h2><p>Sign in with Google to see your bookings.</p><button class="btn primary" type="button" id="signin2">Sign in with Google</button>'; $("#signin2").onclick = openSignin; }
+    if (!me) { acc.innerHTML = '<h2>Please sign in</h2><p>Sign in to see your bookings.</p><button class="btn primary" type="button" id="signin2">Log in / Sign up</button>'; $("#signin2").onclick = openSignin; }
     else {
       acc.innerHTML = `<h2>Hello, ${esc(me.name || me.email)}</h2><p>${esc(me.email)}</p><h2>Your bookings</h2><div id="bkl">Loading&hellip;</div>`;
       try {
